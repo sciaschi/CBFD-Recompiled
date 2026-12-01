@@ -113,6 +113,11 @@ namespace {
     const std::string start_directly_option = "start_game_directly";
     enum class StartDirectly : uint32_t { Off, On };
 
+    // General: Walk Speed (issue #208), for the Controls tab's Walk key.
+    const std::string walk_speed_option = "walk_speed";
+    enum class WalkSpeed : uint32_t { Quarter, Half, ThreeQuarters };
+    bool walk_speed_added = false;
+
     // The tabs the General tab's camera and aiming settings moved to (look_aim.cpp), and the Texture
     // Packs tab's one setting, moved to the end of the Graphics tab.
     const std::string camera_tab_id = "camera";
@@ -209,6 +214,8 @@ namespace {
             { GameInput::DPAD_RIGHT, { key(SDL_SCANCODE_L) } },
             { GameInput::DPAD_UP, { key(SDL_SCANCODE_I), InputField::mouse(InputField::mouse_wheel_up) } },
             { GameInput::DPAD_DOWN, { key(SDL_SCANCODE_K), InputField::mouse(InputField::mouse_wheel_down) } },
+            // B is on Left Shift here, Walk's default (issue #208).
+            { GameInput::WALK, { key(SDL_SCANCODE_LCTRL) } },
         }, nullptr });
     }
 }
@@ -254,6 +261,19 @@ void conker::init_config() {
             "at the launcher.",
             choices, StartDirectly::Off);
     }
+    {
+        static const std::vector<recomp::config::ConfigOptionEnumOption> choices = {
+            {WalkSpeed::Quarter, "Quarter", "25%"},
+            {WalkSpeed::Half, "Half", "50%"},
+            {WalkSpeed::ThreeQuarters, "ThreeQuarters", "75%"},
+        };
+        general_config.add_enum_option(walk_speed_option, "Walk Speed",
+            "While the <recomp-color primary>Walk</recomp-color> key is held (the Controls tab's Hotkeys; Left Shift "
+            "by default), the keys bound to the stick push it this far instead of all the way, so Conker walks, or "
+            "aims, in small steps. A controller's stick already does this by how far it's pushed.",
+            choices, WalkSpeed::Half);
+        walk_speed_added = true;
+    }
 #if defined(CONKER_NETPLAY)
     // Netplay next to General, where it's always in sight: with every tab, the last ones are past the bar's
     // edge, and during a match this is where a player leaves, or the host kicks or moves people.
@@ -293,6 +313,18 @@ bool conker::graphics_config_ready() {
         }
     }
     return ready;
+}
+
+float conker::walk_speed() {
+    recomp::config::Config* config = walk_speed_added ? recompui::config::find_option_config(walk_speed_option) : nullptr;
+    if (config == nullptr) {
+        return 0.5f;
+    }
+    switch (static_cast<WalkSpeed>(std::get<uint32_t>(config->get_option_value(walk_speed_option)))) {
+        case WalkSpeed::Quarter: return 0.25f;
+        case WalkSpeed::ThreeQuarters: return 0.75f;
+        default: return 0.5f;
+    }
 }
 
 bool conker::cutscene_aspect::in_4x3() {
