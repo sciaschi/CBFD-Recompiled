@@ -101,3 +101,7 @@ void conker::log_file::check() {
 bool conker::log_file::active() {
     return logging;
 }
+
+std::filesystem::path conker::log_file::path() {
+    return log_path;
+}
