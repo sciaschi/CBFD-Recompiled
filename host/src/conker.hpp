@@ -500,7 +500,18 @@ namespace conker {
         // Whether stdout and stderr go to conker.log: a file players post with bug reports, so nothing that
         // lets someone in (a join or room code) or says where a player is (an address) is printed then.
         bool active();
+        // conker.log's path (empty if the output isn't going to one).
+        std::filesystem::path path();
     }
+#if defined(_WIN32) && defined(CONKER_RT64)
+    // console_window.cpp: Show Console Window (General, Windows only; issue #196): a console showing conker.log as
+    // it's written.
+    namespace console_window {
+        void add_options(recomp::config::Config& config);
+        // As the frontend updates: opens or closes the console as the setting changes.
+        void update();
+    }
+#endif
     namespace notices {
         // From any thread. With replace, it's shown at once in place of what's shown (and of an earlier one to
         // replace), as a save state's slot is as F6 is pressed again and again.

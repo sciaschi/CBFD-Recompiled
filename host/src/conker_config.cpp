@@ -254,6 +254,9 @@ void conker::init_config() {
             "at the launcher.",
             choices, StartDirectly::Off);
     }
+#if defined(_WIN32)
+    conker::console_window::add_options(general_config);
+#endif
 #if defined(CONKER_NETPLAY)
     // Netplay next to General, where it's always in sight: with every tab, the last ones are past the bar's
     // edge, and during a match this is where a player leaves, or the host kicks or moves people.
