@@ -620,7 +620,7 @@ index 08cb3f3..efda6e2 100644
              if (PlayerState.temp_players[i].controller == controller) {
                  can_be_mapped = false;
 diff --git a/recompinput/src/profiles.cpp b/recompinput/src/profiles.cpp
-index c89956e..4699451 100644
+index c89956e..4f324a6 100644
 --- a/recompinput/src/profiles.cpp
 +++ b/recompinput/src/profiles.cpp
 @@ -1,3 +1,4 @@
@@ -844,7 +844,36 @@ index c89956e..4699451 100644
          json &controllers = config_json["controllers"];
          for (int i = 0; i < controller_count; i++) {
              json &controller = controllers[i];
-@@ -545,6 +717,24 @@ namespace recompinput {
+@@ -495,11 +667,23 @@ namespace recompinput {
+             // Check if the json object for the given input exists and that it's an array.
+             auto find_input_it = mappings_json.find(input_name);
+             if (find_input_it == mappings_json.end() || !find_input_it->is_array()) {
+-                assign_mapping(
+-                    profile_index,
+-                    cur_input,
+-                    recompinput::get_default_mapping_for_input(device, cur_input)
+-                );
++                std::vector<InputField> value = recompinput::get_default_mapping_for_input(device, cur_input);
++                // A hotkey added since the profile was saved isn't put on a key the profile already uses (Conker: Walk
++                // on Left Shift, which is B in Classic and in the defaults before it). The hotkeys come last, so the
++                // bindings before this one are read in already.
++                if (recompinput::get_game_input_is_hotkey(cur_input)) {
++                    std::erase_if(value, [&](const InputField& field) {
++                        for (size_t other = 0; other < i; other++) {
++                            for (size_t binding_index = 0; binding_index < recompinput::num_bindings_per_input; binding_index++) {
++                                if (profiles::get_input_binding(profile_index, static_cast<GameInput>(other), binding_index) == field) {
++                                    return true;
++                                }
++                            }
++                        }
++                        return false;
++                    });
++                }
++                assign_mapping(profile_index, cur_input, value);
+                 continue;
+             }
+             const json& input_json = *find_input_it;
+@@ -545,6 +729,24 @@ namespace recompinput {
                  }
              }
  
