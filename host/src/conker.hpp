@@ -283,6 +283,8 @@ namespace conker {
 
     // conker_config.cpp: the settings tabs.
     void init_config();
+    // General: Walk Speed (issue #208): how far the keys bound to the stick move it while Walk is held, 0 to 1.
+    float walk_speed();
 
     // look_aim.cpp: gyro and mouse in the look mode (hold R), and how each input moves the view.
     namespace look_aim {

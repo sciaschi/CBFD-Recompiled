@@ -795,8 +795,10 @@ namespace {
                 cur_buttons |= keys;
             }
             else {
-                cur_x += kb_x;
-                cur_y += kb_y;
+                // Walk (issue #208): while it's held, the keys push the stick only part of the way.
+                const float walk = hotkey_held(GameInput::WALK) ? conker::walk_speed() : 1.0f;
+                cur_x += kb_x * walk;
+                cur_y += kb_y * walk;
             }
         }
         // In the bank's slow motion leaps the mouse moves the crosshair, as the stick (issue #85): port 1's.
