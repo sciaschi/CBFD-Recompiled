@@ -258,6 +258,9 @@ namespace {
         conker::fps_counter::update();
         conker::notices::update();
         conker::log_file::check();
+#if defined(_WIN32)
+        conker::console_window::update();
+#endif
 #if defined(CONKER_NETPLAY)
         conker::netplay_menu::update();
         conker::netplay_status::update();
