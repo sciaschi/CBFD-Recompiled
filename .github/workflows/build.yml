@@ -88,7 +88,7 @@ jobs:
         run: |
           curl -fsSL --retry 3 -o ccache.zip https://github.com/ccache/ccache/releases/download/v4.14.1/ccache-4.14.1-windows-x86_64.zip
           echo "6219f3865ca59aec41ee4b678df171d5d35855ecb2b6dbbbd20690b3a68af7b4  ccache.zip" | sha256sum -c -
-          unzip -q -j ccache.zip '*/ccache.exe' -d ccache-bin
+          7z e ccache.zip ccache.exe -r -occache-bin -y
           rm ccache.zip
           echo "$GITHUB_WORKSPACE\\ccache-bin" >> "$GITHUB_PATH"
 
