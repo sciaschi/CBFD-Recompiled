@@ -107,6 +107,7 @@ add_executable(ConkerRecomp
     src/widescreen.cpp
     src/cutscene_aspect.cpp
     src/grey_frame.cpp
+    src/windy_effects.cpp
     src/field_of_view.cpp
     src/interpolation.cpp
     src/model_detail.cpp

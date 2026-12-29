@@ -746,6 +746,64 @@ func = "func_151D6778"
 before_vram = 0x151D677C
 text = "{ extern void conker_motion_blur(uint8_t*, recomp_context*); conker_motion_blur(rdram, ctx); }"
 
+# Windy (scene 6) gets its motion blur and its plants, which the game leaves out there to fit in 4MB, unless
+# D_80038080 is set (its development 8MB flag, always 0 in the retail game). Here they're let through, and what
+# they allocate goes past the game's 4MB (host/src/windy_effects.cpp).
+# func_151D66F0 (sets the motion blur's strength): $t7, the flag, before it's tested.
+[[patches.hook]]
+func = "func_151D66F0"
+before_vram = 0x151D6714
+text = "ctx->r15 = 1;"
+
+# func_1500BEC0 (a level's plants, as it's loaded): $t8, the flag, before it's tested.
+[[patches.hook]]
+func = "func_1500BEC0"
+before_vram = 0x1500BF28
+text = "ctx->r24 = 1;"
+
+# The allocations, at each call: the blur's copy of the frame, the plants' records, a frame's vertices of
+# them, and a type's textures ($s4), packed then unpacked.
+[[patches.hook]]
+func = "func_151D6778"
+before_vram = 0x151D683C
+text = "{ extern void conker_windy_spare_blur(uint8_t*, recomp_context*); conker_windy_spare_blur(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_1500BEC0"
+before_vram = 0x1500BF7C
+text = "{ extern void conker_windy_spare_records(uint8_t*, recomp_context*); conker_windy_spare_records(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_1517BBAC"
+before_vram = 0x1517C00C
+text = "{ extern void conker_windy_spare_vertices(uint8_t*, recomp_context*); conker_windy_spare_vertices(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_1517BBAC"
+before_vram = 0x1517C350
+text = "{ extern void conker_windy_spare_packed(uint8_t*, recomp_context*); conker_windy_spare_packed(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_1517BBAC"
+before_vram = 0x1517C388
+text = "{ extern void conker_windy_spare_texture(uint8_t*, recomp_context*); conker_windy_spare_texture(rdram, ctx); }"
+
+# The allocator, which then gives that memory ($v0), and freeing it at once or in some frames: nothing to do.
+[[patches.hook]]
+func = "func_10003C6C"
+before_vram = 0x10003C6C
+text = "{ extern int conker_windy_allocate(uint8_t*, recomp_context*); if (conker_windy_allocate(rdram, ctx)) return; }"
+
+[[patches.hook]]
+func = "func_10004074"
+before_vram = 0x10004074
+text = "{ extern int conker_windy_is_spare(uint8_t*, recomp_context*); if (conker_windy_is_spare(rdram, ctx)) return; }"
+
+[[patches.hook]]
+func = "func_100043B4"
+before_vram = 0x100043B4
+text = "{ extern int conker_windy_is_spare(uint8_t*, recomp_context*); if (conker_windy_is_spare(rdram, ctx)) return; }"
+
 # Clear the frame to black before drawing it. func_1510FEA0 (starts each frame's display
 # list) clears the depth buffer, then clears the colour buffer only while D_800BE635 is
 # set, and level setup (func_1501A220) clears that flag: the game relies on the level and
