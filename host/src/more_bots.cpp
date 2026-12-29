@@ -52,12 +52,12 @@ namespace {
     };
     bool option_added = false;
 
-    constexpr uint32_t game_state = 0x8008FDD4;      // gGameState: its +0x42, the multiplayer game's record
+    const conker::GameAddress game_state{0x8008FDD4};      // gGameState: its +0x42, the multiplayer game's record
     constexpr int tank = 1;
     constexpr int race_first = 11;
     constexpr int race_last = 12;
-    constexpr uint32_t teams = 0x800E0BB0;           // D_800E0BB0: the team game's teams
-    constexpr uint32_t heap_end = 0x80038098;        // D_80038098
+    const conker::GameAddress teams{0x800E0BB0};           // D_800E0BB0: the team game's teams
+    const conker::GameAddress heap_end{0x80038098};        // D_80038098
     constexpr uint32_t rank_names = 0x807F4000;      // the page under the 8MB layout's top areas
     constexpr int game_most = 12;                    // without the 8MB layout
     constexpr int most = 16;
@@ -115,9 +115,9 @@ void conker::more_bots::add_options(recomp::config::Config& config) {
 extern "C" void conker_more_bots_memory(uint8_t* rdram, recomp_context* ctx) {
     (void)ctx;
     if (characters() > game_most) {
-        MEM_W(0, (gpr)(int32_t)0x80038090) = 0x807F5000;
-        MEM_W(0, (gpr)(int32_t)0x80038094) = 0x807FE000;
-        MEM_W(0, (gpr)(int32_t)0x8003809C) = 0x807FE000;
+        MEM_W(0, (gpr)(int32_t)conker::game_address(0x80038090)) = 0x807F5000;
+        MEM_W(0, (gpr)(int32_t)conker::game_address(0x80038094)) = 0x807FE000;
+        MEM_W(0, (gpr)(int32_t)conker::game_address(0x8003809C)) = 0x807FE000;
         MEM_W(0, (gpr)(int32_t)heap_end) = rank_names;
     }
 }

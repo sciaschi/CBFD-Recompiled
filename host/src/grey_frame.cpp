@@ -16,9 +16,9 @@
 #include "conker.hpp"
 
 namespace {
-    constexpr uint32_t effect_lists = 0x800DCF20;   // D_800DCF20: the two lists' heads
+    const conker::GameAddress effect_lists{0x800DCF20};   // D_800DCF20: the two lists' heads
     constexpr uint32_t effect_list_stride = 0x1A0;
-    constexpr uint32_t cutscene_playing = 0x800C35EA; // D_800C35EA
+    const conker::GameAddress cutscene_playing{0x800C35EA}; // D_800C35EA
     constexpr int8_t effect_grey = 2;              // func_150AF790
     // An effect's flags (+0xE): 4, skipped (and cleared); 2, skipped while a cutscene plays.
     constexpr uint8_t effect_skip_once = 0x4;

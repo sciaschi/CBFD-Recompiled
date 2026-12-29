@@ -1,5 +1,6 @@
 # N64Recomp output and intermediates (recomp/recompile.py; recomp/run.sh for the ELF)
 /RecompiledFuncs/
+/RecompiledFuncsEU/
 /recomp/build/
 /recomp/conker.us.recomp.elf
 /recomp/n64recomp.out

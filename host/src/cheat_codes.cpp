@@ -34,7 +34,7 @@ namespace {
     }
     enum class Remember : uint32_t { Off, On };
 
-    constexpr gpr game_cheats = (gpr)(int32_t)0x800E9D00; // D_800E9D00
+    const conker::GameGpr game_cheats{0x800E9D00}; // D_800E9D00
     // The two cheats that can't both be on: the menu clears either as it sets the other.
     constexpr uint32_t exclusive_first = 0x400, exclusive_second = 0x800;
 

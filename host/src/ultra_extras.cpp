@@ -167,8 +167,8 @@ extern "C" {
 // The runtime's osContInit doesn't, so conker.toml calls this after the game's
 // osContInit. Like osContInit, only the first call creates it.
 extern "C" void conker_create_eeprom_timer_queue(uint8_t* rdram) {
-    constexpr int32_t osEepromTimerQ = 0x80042A78;
-    constexpr int32_t osEepromTimerMsg = 0x80042A90;
+    const conker::GameGpr osEepromTimerQ{0x80042A78};
+    const conker::GameGpr osEepromTimerMsg{0x80042A90};
     OSMesgQueue* queue = TO_PTR(OSMesgQueue, osEepromTimerQ);
     if (queue->msgCount == 0) {
         osCreateMesgQueue(rdram, osEepromTimerQ, osEepromTimerMsg, 1);
@@ -176,6 +176,13 @@ extern "C" void conker_create_eeprom_timer_queue(uint8_t* rdram) {
 }
 
 // s32 osPiRawReadIo(u32 devAddr, u32 *data)
+// The EU version's pre-NMI thread (func_100052A0, on reset) writes the RSP's status: the runtime runs
+// the RSP, so it's left alone, as the US version's reinitialising VI is (conker.toml).
+extern "C" void __osSpSetStatus_recomp(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    (void)ctx;
+}
+
 extern "C" void osPiRawReadIo_recomp(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = read_rom_word(rdram, (uint32_t)ctx->r4, ctx->r5);
 }

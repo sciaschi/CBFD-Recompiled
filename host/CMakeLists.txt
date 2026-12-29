@@ -54,23 +54,34 @@ endif()
 
 # The recompiled game code. recomp/recompile.py records hashes of the files that shape it; stop if
 # any has changed since, as the build would otherwise quietly use stale code.
+function(check_recomp_inputs folder)
+    set(stamp "${REPO_ROOT}/${folder}/inputs.sha256")
+    if (NOT EXISTS "${stamp}")
+        message(FATAL_ERROR "${folder}/ is missing or predates input tracking: run build.cmd / build.sh, or `python recomp/recompile.py`.")
+    endif()
+    file(READ "${stamp}" stamp_text)
+    set(expected "")
+    foreach(input ${ARGN})
+        file(READ "${REPO_ROOT}/${input}" input_text)
+        string(REPLACE "\r" "" input_text "${input_text}")
+        string(SHA256 input_hash "${input_text}")
+        string(APPEND expected "${input_hash} ${input}\n")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${REPO_ROOT}/${input}")
+    endforeach()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${stamp}")
+    if (NOT stamp_text STREQUAL expected)
+        message(FATAL_ERROR "${folder}/ is out of date (${ARGN} changed since it was generated): run build.cmd / build.sh, or `python recomp/recompile.py`, then build again.")
+    endif()
+endfunction()
 set(RECOMP_INPUTS conker.toml recomp/conker.us.syms.toml recomp/code_rewrites.txt recomp/n64recomp.patch recomp/unpack_rom.py recomp/emit_tlb_pages.py recomp/audio_ucode.toml)
-set(RECOMP_STAMP "${REPO_ROOT}/RecompiledFuncs/inputs.sha256")
-if (NOT EXISTS "${RECOMP_STAMP}")
-    message(FATAL_ERROR "RecompiledFuncs/ is missing or predates input tracking: run build.cmd / build.sh, or `python recomp/recompile.py`.")
-endif()
-file(READ "${RECOMP_STAMP}" RECOMP_STAMP_TEXT)
-set(RECOMP_EXPECTED "")
-foreach(input ${RECOMP_INPUTS})
-    file(READ "${REPO_ROOT}/${input}" input_text)
-    string(REPLACE "\r" "" input_text "${input_text}")
-    string(SHA256 input_hash "${input_text}")
-    string(APPEND RECOMP_EXPECTED "${input_hash} ${input}\n")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${REPO_ROOT}/${input}")
-endforeach()
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${RECOMP_STAMP}")
-if (NOT RECOMP_STAMP_TEXT STREQUAL RECOMP_EXPECTED)
-    message(FATAL_ERROR "RecompiledFuncs/ is out of date (${RECOMP_INPUTS} changed since it was generated): run build.cmd / build.sh, or `python recomp/recompile.py`, then build again.")
+check_recomp_inputs(RecompiledFuncs ${RECOMP_INPUTS})
+# The EU version's (recompile.py makes it when the European ROM is at conker/baserom.eu.z64): the game
+# then plays either ROM.
+set(RECOMP_EU_INPUTS ${RECOMP_INPUTS} recomp/conker.eu.syms.toml recomp/eu_code_rewrites.txt recomp/eu_config.py recomp/make_eu_syms.py recomp/eu_patches.toml)
+set(CONKER_EU OFF)
+if (EXISTS "${REPO_ROOT}/RecompiledFuncsEU/inputs.sha256")
+    check_recomp_inputs(RecompiledFuncsEU ${RECOMP_EU_INPUTS})
+    set(CONKER_EU ON)
 endif()
 file(GLOB RECOMPILED_FUNCS CONFIGURE_DEPENDS "${REPO_ROOT}/RecompiledFuncs/funcs_*.c")
 add_library(RecompiledFuncs STATIC ${RECOMPILED_FUNCS} "${REPO_ROOT}/RecompiledFuncs/tlb_pages.c")
@@ -81,17 +92,29 @@ target_include_directories(RecompiledFuncs PRIVATE
 # funcs.h does not declare the libultra functions N64Recomp skips (the runtime
 # provides them), and the generated code has many unused labels and variables.
 # setjmp.h is for conker.toml's hooks on the script interpreter's abort (func_150AE280).
-if (MSVC)
-    target_compile_options(RecompiledFuncs PRIVATE /W0 /bigobj /FIsetjmp.h)
-else()
-    target_compile_options(RecompiledFuncs PRIVATE
-        -include setjmp.h
-        -Wno-implicit-function-declaration
-        -Wno-unused-label
-        -Wno-unused-variable
-        -Wno-unused-but-set-variable
-        -fno-strict-aliasing
+function(recompiled_code_options target)
+    if (MSVC)
+        target_compile_options(${target} PRIVATE /W0 /bigobj /FIsetjmp.h)
+    else()
+        target_compile_options(${target} PRIVATE
+            -include setjmp.h
+            -Wno-implicit-function-declaration
+            -Wno-unused-label
+            -Wno-unused-variable
+            -Wno-unused-but-set-variable
+            -fno-strict-aliasing
+        )
+    endif()
+endfunction()
+recompiled_code_options(RecompiledFuncs)
+if (CONKER_EU)
+    file(GLOB RECOMPILED_FUNCS_EU CONFIGURE_DEPENDS "${REPO_ROOT}/RecompiledFuncsEU/funcs_*.c")
+    add_library(RecompiledFuncsEU STATIC ${RECOMPILED_FUNCS_EU} "${REPO_ROOT}/RecompiledFuncsEU/tlb_pages.c")
+    target_include_directories(RecompiledFuncsEU PRIVATE
+        "${REPO_ROOT}/tools/N64ModernRuntime/N64Recomp/include"
+        "${REPO_ROOT}/RecompiledFuncsEU"
     )
+    recompiled_code_options(RecompiledFuncsEU)
 endif()
 
 add_executable(ConkerRecomp
@@ -128,6 +151,13 @@ target_include_directories(ConkerRecomp PRIVATE
     "${REPO_ROOT}/RecompiledFuncs"
 )
 target_link_libraries(ConkerRecomp PRIVATE RecompiledFuncs librecomp ultramodern)
+if (CONKER_EU)
+    # overlays_eu.cpp includes RecompiledFuncsEU/recomp_overlays.inl (whose funcs.h is found beside it).
+    target_sources(ConkerRecomp PRIVATE src/overlays_eu.cpp)
+    target_link_libraries(ConkerRecomp PRIVATE RecompiledFuncsEU)
+    target_compile_definitions(ConkerRecomp PRIVATE CONKER_EU)
+    message(STATUS "The EU version is built in (RecompiledFuncsEU/)")
+endif()
 
 if (CONKER_NETPLAY)
     target_sources(ConkerRecomp PRIVATE src/netplay/harness.cpp src/netplay/profile.cpp src/netplay/hello.cpp

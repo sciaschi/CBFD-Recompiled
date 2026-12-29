@@ -124,8 +124,8 @@ namespace {
         }
         constexpr float frame_height = 216.0f;
         constexpr uint32_t camera_size = 0x180;
-        const uint32_t cameras = (uint32_t)MEM_W(0, (gpr)(int32_t)0x800BE628);
-        const float frame_width = (float)MEM_W(0, (gpr)(int32_t)0x800BE620);
+        const uint32_t cameras = (uint32_t)MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE628));
+        const float frame_width = (float)MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE620));
         const uint32_t offset = (uint32_t)camera - cameras;
         if (cameras < 0x80000000u || cameras >= 0x80800000u || frame_width < 16.0f || frame_width > 640.0f ||
             offset % camera_size != 0 || offset / camera_size >= 4) {
@@ -181,7 +181,7 @@ namespace {
     // the window reaches past it (half the frame's width, D_800BE620, for each 4:3
     // width more), and a little more. A fixed 160 fell short on 32:9 screens.
     float sprite_cull_margin(uint8_t* rdram) {
-        const float half_frame = (float)MEM_W(0, (gpr)(int32_t)0x800BE620) * 0.5f;
+        const float half_frame = (float)MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE620)) * 0.5f;
         return half_frame * (widescreen_ratio() - 1.0f) + 8.0f;
     }
 
@@ -316,7 +316,7 @@ extern "C" void conker_frame_dl_begin(uint8_t* rdram, recomp_context* ctx) {
     // is 2 of the frame's width in pixels on each side (issue #72). Hidden crops that share off each side
     // as the picture is shown (rt64.patch, RT64::setPresentationCrop), zoomed as much both ways.
     {
-        const int32_t frame_width = MEM_W(0, (gpr)(int32_t)0x800BE620); // D_800BE620
+        const int32_t frame_width = MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE620)); // D_800BE620
         RT64::setPresentationCrop((conker::overscan_borders::hidden() && frame_width > 4) ? 2.0f / (float)frame_width : 0.0f);
     }
     // The motion blur ran in this frame: no frames drawn between it and the next (conker_motion_blur). Nor in a
@@ -402,7 +402,7 @@ namespace {
         if (ratio <= 1.0f) {
             return 0.0f;
         }
-        const float half_frame = (float)MEM_W(0, (gpr)(int32_t)0x800BE620) * 0.5f; // D_800BE620
+        const float half_frame = (float)MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE620)) * 0.5f; // D_800BE620
         return half_frame * (ratio - 1.0f);
     }
 }
@@ -431,7 +431,7 @@ extern "C" void conker_widen_overlay_piece(uint8_t* rdram, recomp_context* ctx) 
         return;
     }
     constexpr float edge_slack = 4.0f;
-    const float frame_width = (float)MEM_W(0, (gpr)(int32_t)0x800BE620); // D_800BE620
+    const float frame_width = (float)MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE620)); // D_800BE620
     float left = ctx->f14.fl - ctx->f18.fl;
     float right = ctx->f14.fl + ctx->f18.fl;
     if (right - left < frame_width * 0.2f) {
@@ -510,7 +510,7 @@ extern "C" void conker_emit_overlay_texrect(uint8_t* rdram, recomp_context* ctx)
 // widescreen the right of the window wasn't tinted (the left strip, touching the frame's side, was widened by
 // RT64). It's stretched as the pause's copy is: across the window, each strip from its part of the widened frame.
 namespace {
-    constexpr uint32_t motion_blur_copy = 0x800BE570; // D_800BE570
+    const conker::GameAddress motion_blur_copy{0x800BE570}; // D_800BE570
     constexpr uint32_t g_ex_setrectaspect_v1 = 0x000033;
     constexpr uint32_t g_ex_aspect_auto = 0x0;
     constexpr uint32_t g_ex_aspect_stretch = 0x1;
@@ -545,7 +545,7 @@ namespace {
 // ConkerBFDReloaded (by dahmedvall95, MIT, github.com/DahSidiAbdallah/ConkerBFDReloaded), which kept the
 // game's blur and had RT64 squeeze the whole widened view into the 320 pixels instead.
 namespace {
-    constexpr uint32_t pause_picture = 0x800BE9C4; // D_800BE9C4, the pause's copy of the frame
+    const conker::GameAddress pause_picture{0x800BE9C4}; // D_800BE9C4, the pause's copy of the frame
     constexpr uint32_t g_ex_conkerblurframebuffer_v1 = 0x000034;
     // How much RT64 blurs the copy, in quarters of an N64 pixel (the Gaussian's sigma): about the
     // game's own blur, four passes over the 320 pixels.
@@ -773,7 +773,7 @@ namespace {
     // Beyond the frame's sides, in N64 screen pixels. The scissor clips the rest.
     constexpr int32_t wide_reach = 1024;
     // The cameras (D_800BE628, 0x180 bytes each) and their clip bounds.
-    constexpr gpr cameras_pointer = (gpr)(int32_t)0x800BE628;
+    const conker::GameGpr cameras_pointer{0x800BE628};
     constexpr uint32_t camera_size = 0x180;
     constexpr int32_t camera_top = 0x24, camera_bottom = 0x28, camera_left = 0x2C, camera_right = 0x30;
 
@@ -816,7 +816,7 @@ namespace {
     WideCamera wide_camera(uint8_t* rdram, int32_t camera) {
         const int32_t left = camera_bound(rdram, camera, camera_left);
         const int32_t right = camera_bound(rdram, camera, camera_right);
-        const int32_t frame_width = MEM_W(0, (gpr)(int32_t)0x800BE620); // D_800BE620
+        const int32_t frame_width = MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE620)); // D_800BE620
         const float middle = (float)frame_width * 0.5f;
         const float ratio = widescreen_ratio();
         WideCamera wide;
@@ -1100,7 +1100,7 @@ namespace {
             return;
         }
         const int32_t image_width = (int32_t)((uint32_t)MEM_W(0, first) & 0xFFF) + 1;
-        const float frame_width = (float)MEM_W(0, (gpr)(int32_t)0x800BE620);
+        const float frame_width = (float)MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE620));
         constexpr float frame_height = 216.0f;
         if (image_width != (int32_t)frame_width) {
             return;
@@ -1258,7 +1258,7 @@ extern "C" void conker_camera_background_fill(uint8_t* rdram, recomp_context* ct
     if (widescreen_ratio() <= 1.0f) {
         return;
     }
-    const int32_t frame_width = MEM_W(0, (gpr)(int32_t)0x800BE620); // D_800BE620
+    const int32_t frame_width = MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE620)); // D_800BE620
     const int32_t right = (int32_t)ctx->r7;
     if (right >= frame_width - 3) {
         ctx->r7 = (gpr)(int64_t)(frame_width - 4);
@@ -1277,14 +1277,14 @@ extern "C" void conker_widen_cull_scale(uint8_t* rdram, recomp_context* ctx) {
     const ViewScale scale = own_view_scale(rdram, ctx->r2);
     const float taller = scale.taller;
     if (taller > 1.0f) {
-        const gpr cull_scale_y = (gpr)(int32_t)0x800D35E4; // the y scale, after cullScaleX_800D35E0
+        const conker::GameGpr cull_scale_y{0x800D35E4}; // the y scale, after cullScaleX_800D35E0
         write_float(rdram, cull_scale_y, 0, read_float(rdram, cull_scale_y, 0) / taller);
     }
     const float ratio = widescreen_ratio();
     if (ratio <= 1.0f || no_cull_widen()) {
         return;
     }
-    const gpr cull_scale_x = (gpr)(int32_t)0x800D35E0; // cullScaleX_800D35E0
+    const conker::GameGpr cull_scale_x{0x800D35E0}; // cullScaleX_800D35E0
     write_float(rdram, cull_scale_x, 0, read_float(rdram, cull_scale_x, 0) / (ratio * cull_extra() * scale.wider));
 }
 
@@ -1323,9 +1323,9 @@ extern "C" void conker_widen_backdrop_sectors(uint8_t* rdram, recomp_context* ct
     }
     constexpr float degrees_to_radians = 3.14159265358979f / 180.0f;
     constexpr float half_sector = 45.0f, spare = 10.0f;
-    const uint32_t camera_index = (uint32_t)MEM_W(0, (gpr)(int32_t)0x80082FA4); // D_80082FA4
-    const gpr camera = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800BE628) + (gpr)(int32_t)(camera_index * 0x180);
-    const gpr view = (gpr)(int32_t)(0x800D9C10 + camera_index * 0x40);
+    const uint32_t camera_index = (uint32_t)MEM_W(0, (gpr)(int32_t)conker::game_address(0x80082FA4)); // D_80082FA4
+    const gpr camera = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE628)) + (gpr)(int32_t)(camera_index * 0x180);
+    const gpr view = (gpr)(int32_t)(conker::game_address(0x800D9C10) + camera_index * 0x40);
     const ViewScale scale = own_view_scale(rdram, camera);
     const float half_x = conker::game_trig::atan(conker::game_trig::tan(read_float(rdram, camera, 0x74) * 0.5f * degrees_to_radians) * ratio * scale.wider);
     float half_y = read_float(rdram, camera, 0x78) * 0.5f * degrees_to_radians;

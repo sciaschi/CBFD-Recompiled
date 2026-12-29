@@ -92,12 +92,12 @@ namespace {
     // Tilting up past where the eye stops (the lowest pitch), the view aims up from the eye, up to
     // this angle above the horizon (issue #70: to see the top of anything tall from beside it).
     constexpr float highest_view = 80.0f * degrees_to_radians;
-    constexpr uint32_t current_camera = 0x800DBFF0; // D_800DBFF0
+    const conker::GameAddress current_camera{0x800DBFF0}; // D_800DBFF0
     // Scroll wheel zoom: each notch scales the distance by this, between the nearest and
     // farthest of the game's own camera distances (D_800A34B0: the controller's four,
     // each a horizontal distance and a height from the pivot, 530 x 400 the farthest).
     constexpr float zoom_step = 1.12f;
-    constexpr uint32_t camera_distances = 0x800A34B0; // D_800A34B0, 4 x { horizontal, height }
+    const conker::GameAddress camera_distances{0x800A34B0}; // D_800A34B0, 4 x { horizontal, height }
     constexpr int camera_distance_count = 4;
     // When the camera is behind the eye the orbit wants (held by a wall, or freed after one),
     // it's sent this fraction of the way each frame, and a gap this many units larger than the

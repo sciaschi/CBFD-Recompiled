@@ -262,7 +262,6 @@ static bool attach_parent_console() {
 }
 #endif
 
-extern "C" void recomp_entrypoint(uint8_t* rdram, recomp_context* ctx);
 // Conker's audio microcode, recompiled by RSPRecomp (recomp/audio_ucode.toml).
 RspExitReason conker_audio_ucode(uint8_t* rdram, uint32_t ucode_addr);
 
@@ -298,7 +297,7 @@ namespace {
 
         // Game code reads libultra's __osRunningThread directly (e.g. func_10004514
         // reads its id); have the runtime keep it pointing at the running thread.
-        constexpr int32_t osRunningThread = 0x8002BE00;
+        const conker::GameGpr osRunningThread{0x8002BE00};
         ultramodern::set_running_thread_variable(osRunningThread);
 
 #if defined(CONKER_NETPLAY)
@@ -672,7 +671,9 @@ int main(int argc, char** argv) {
     game.has_compressed_code = true;
     game.decompression_routine = conker::decompress_rom;
     game.entrypoint_address = (gpr)(int32_t)0x80001000u;
-    game.entrypoint = recomp_entrypoint;
+    // The US or the European version's code (overlays.cpp), as before_init picked it for the ROM in play.
+    game.entrypoint = conker::entrypoint;
+    game.before_init_callback = conker::before_init;
 #if defined(CONKER_NETPLAY)
     // Always: a netplay match can be started from the menu.
     game.entrypoint = conker::harness::entrypoint;

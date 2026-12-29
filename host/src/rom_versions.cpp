@@ -22,6 +22,8 @@
 // the ROM's boot code, only the US code it was made from, so the screen isn't shown and the rest
 // plays as it is; the message is only ever printed on a sound error. .init is accepted with
 // those two left out too.
+//
+// With CONKER_EU the European ROM plays too, on its own code (overlays_eu.cpp): the ROM itself, by its hash.
 
 #include <algorithm>
 #include <cctype>
@@ -69,6 +71,9 @@ namespace {
         { 0xFA76F05BA7E6D7D9ULL, "german", "US German" },         // the German voices and text (ConkerDeutschMod 0.2.0, issue #129)
         { 0x140A66314ED14EE4ULL, "portuguese", "US Brazilian Portuguese" }, // the Brazilian Portuguese translation (1.0.1, issue #131)
         { 0x02D824D676A58D29ULL, "portuguese-uncensored", "US Brazilian Portuguese Uncensored" }, // its uncensored version
+#if defined(CONKER_EU)
+        { conker::roms::eu_rom_hash, "europe", "EU Original" },   // the European (PAL) version, with its own code
+#endif
     };
 
     // Where the code is in the ROM (recomp/unpack_rom.py): .init as it is from code_start to
@@ -226,9 +231,15 @@ namespace {
 }
 
 bool conker::roms::accept(std::span<const uint8_t> rom) {
-    if (XXH3_64bits(rom.data(), rom.size()) == us_rom_hash) {
+    const uint64_t hash = XXH3_64bits(rom.data(), rom.size());
+    if (hash == us_rom_hash) {
         return true;
     }
+#if defined(CONKER_EU)
+    if (hash == eu_rom_hash) {
+        return true;
+    }
+#endif
     const bool same_code = rom.size() >= code_end && XXH3_64bits(rom.data() + code_start, code_end - code_start) == us_code_hash;
     if (!same_code && !same_code_unpacked(rom)) {
         return false;

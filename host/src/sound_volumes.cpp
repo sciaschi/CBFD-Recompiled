@@ -54,7 +54,7 @@ namespace {
     // 4 Headphones, 1 Mono: flags at D_800428C0 to C2 that func_10017944 works the channels' out from, all in
     // memory), as the save's settings are applied as it loads.
     enum class SoundMode : uint32_t { Stereo, Mono, Headphones };
-    constexpr uint32_t game_sound_mode = 0x800E0BE9;
+    const conker::GameAddress game_sound_mode{0x800E0BE9};
     extern "C" void func_151E7E9C(uint8_t* rdram, recomp_context* ctx);
 
     int8_t game_byte(SoundMode mode) {
@@ -85,7 +85,7 @@ namespace {
     float applied_effects = 1.0f;
 
     // The MP3 player works its left and right levels out again when this is set (D_800E0DA4, an s16).
-    constexpr uint32_t stream_levels_dirty = 0x800E0DA4;
+    const conker::GameAddress stream_levels_dirty{0x800E0DA4};
 
     // A voice's slot, taken for it if it has none (no_slot if the table is full, or for no voice).
     size_t voice_slot(uint32_t voice) {
@@ -117,9 +117,9 @@ namespace {
     // crowd's chatter and the glasses clinking on 5 to 11 (found by muting them: the music played on whole).
     // A sequence's channels are its own, so this is by the scene and the player.
     bool ambience_channel(uint8_t* rdram, uint32_t player, uint32_t channel) {
-        constexpr uint32_t scene_in_play = 0x800BE9F0; // D_800BE9F0
+        const conker::GameAddress scene_in_play{0x800BE9F0}; // D_800BE9F0
         constexpr uint32_t bar_scene = 0x1D;
-        constexpr uint32_t bar_player = 0x8007B820;
+        const conker::GameAddress bar_player{0x8007B820};
         return player == bar_player && channel >= 5 && channel <= 11 && (uint32_t)MEM_W(0, (gpr)(int32_t)scene_in_play) == bar_scene;
     }
 
@@ -311,7 +311,7 @@ extern "C" void conker_audio_frame(uint8_t* rdram, recomp_context* ctx) {
 // work out the left or the right level: returns it scaled by the Speech volume, or in the chainsaw opening
 // scene, which streams its music, by the Music volume.
 extern "C" int32_t conker_stream_volume(uint8_t* rdram, int32_t volume) {
-    constexpr uint32_t scene_in_play = 0x800BE9F0; // D_800BE9F0
+    const conker::GameAddress scene_in_play{0x800BE9F0}; // D_800BE9F0
     constexpr uint32_t opening_scene = 0x21;
     const bool music = (uint32_t)MEM_W(0, (gpr)(int32_t)scene_in_play) == opening_scene;
     return scaled(volume, music ? music_scale.load(std::memory_order_relaxed) : speech_scale.load(std::memory_order_relaxed));

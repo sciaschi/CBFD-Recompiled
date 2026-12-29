@@ -559,7 +559,7 @@ namespace {
         if (conker::netplay_profile::active() || !conker::look_aim::swap_sticks_now(0)) {
             return false;
         }
-        const uint32_t held = (uint32_t)MEM_W(0, (gpr)(int32_t)0x800CC290);
+        const uint32_t held = (uint32_t)MEM_W(0, (gpr)(int32_t)conker::game_address(0x800CC290));
         return (held & 0x10) && !(held & 0x2000);
     }
 
@@ -570,7 +570,7 @@ namespace {
         }
         const gpr state = (gpr)(int32_t)MEM_W(0x31C, conker);
         MEM_B(0x8A, state) = (int8_t)(MEM_BU(0x8A, state) | 0x20);
-        MEM_B(0, (gpr)(int32_t)0x800CC2B0) = 1;
+        MEM_B(0, (gpr)(int32_t)conker::game_address(0x800CC2B0)) = 1;
         MEM_B(0x1B4, state) = (int8_t)(MEM_BU(0x1B4, state) | 4);
     }
 }
@@ -650,7 +650,8 @@ namespace {
     constexpr uint8_t scoped_state = 0x80;
     constexpr uint32_t c_buttons = 0x000F;
     constexpr uint32_t c_up = 0x0008, c_down = 0x0004, d_up = 0x0800, d_down = 0x0400;
-    constexpr uint32_t game_objects = 0x800CC2D0, object_size = 0x32C;
+    const conker::GameAddress game_objects{0x800CC2D0};
+    constexpr uint32_t object_size = 0x32C;
 
     // A player's character: one of the first four objects, the player's port its index (-1 for any other).
     int character_player(gpr character) {
@@ -776,7 +777,7 @@ void conker::look_aim::update_mouse_first_use(bool mouse_used) {
 // it (so the crosshair does), added to the stick's own for player 1 (frontend.cpp, leap_stick), and the orbit doesn't
 // run (mouse_camera.cpp). The tilt goes back to the middle when the leap ends.
 namespace {
-    constexpr uint32_t conker_object = 0x800CC2D0;  // gObjects[0]
+    const conker::GameAddress conker_object{0x800CC2D0};  // gObjects[0]
     constexpr uint8_t bank_state = 0x96;
     constexpr uint16_t leap_animation = 0x20F, leap_animation_other_way = 0x20E;
     // Mouse movement (with Mouse: Sensitivity) for the stick's full tilt: at 100%, 300 pixels of mouse.
@@ -1020,7 +1021,7 @@ extern "C" void conker_aim_stick(uint8_t* rdram, recomp_context* ctx) {
     if (!take_movement(player, mouse_yaw, mouse_pitch, gyro_yaw, gyro_pitch)) {
         return;
     }
-    const gpr view = (gpr)(int32_t)((uint32_t)MEM_W(0, (gpr)(int32_t)0x800BE628) + MEM_BU(0x23D, camera) * 0x180);
+    const gpr view = (gpr)(int32_t)((uint32_t)MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE628)) + MEM_BU(0x23D, camera) * 0x180);
     constexpr float half_degrees_to_radians = 3.14159265358979f / 360.0f;
     const float fov = read_float(rdram, view, 0x74), unzoomed = read_float(rdram, view, 0x6C);
     float zoom = 1.0f;

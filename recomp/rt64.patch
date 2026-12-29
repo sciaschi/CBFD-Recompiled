@@ -4171,3 +4171,17 @@ index 0000000..1568b7b
 +        gOutput[coord] = lerp(top, bottom, t.y);
 +    }
 +}
+diff --git a/src/hle/rt64_vi.cpp b/src/hle/rt64_vi.cpp
+index a870166..c20e47d 100644
+--- a/src/hle/rt64_vi.cpp
++++ b/src/hle/rt64_vi.cpp
+@@ -163,7 +163,8 @@ namespace RT64 {
+ 
+     uint32_t VIHistory::logicalRateFromFactors() {
+         if ((factors[0] != 0) && std::all_of(factors.begin(), factors.end(), [&](uint32_t factor) { return factor == factors[0]; })) {
+-            const uint32_t FullRate = 60; // TODO: PAL support.
++            // Conker: a PAL mode has 625 half-lines a field (NTSC 525), and 50 fields a second.
++            const uint32_t FullRate = ((top().vi.vSync & 0x3FF) >= 600) ? 50 : 60;
+             return FullRate / factors[0];
+         }
+         else {

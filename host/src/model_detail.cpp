@@ -26,7 +26,7 @@
 
 namespace {
     // Set in the multiplayer arenas (see the top): Conker is kept at level 1 there.
-    constexpr uint32_t multiplayer_detail_flag = 0x800BE616;
+    const conker::GameAddress multiplayer_detail_flag{0x800BE616};
 }
 
 // func_1502C6E8 at 0x1502C92C, with the level picked: $v1 is the level, $a3 the object

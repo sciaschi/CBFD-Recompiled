@@ -1,0 +1,34 @@
+# Patches from conker.toml in functions the EU version changed, for recomp/eu_config.py: each by its
+# function and its US address (us_vram), with its EU address (eu_vram), or none to leave the patch out
+# of the EU version. text replaces a hook's text where the EU code keeps the value in another register.
+# (The EU addresses were found by comparing the two versions' code; recomp/make_eu_syms.py.)
+
+# The pre-NMI thread's call to __osViInit: the EU version doesn't make it.
+[[patch]]
+func = "func_100052A0"
+us_vram = 0x10005328
+
+# Scope walk (look_aim.cpp): the same instructions, 0x2F8 on.
+[[patch]]
+func = "func_1504CB98"
+us_vram = 0x1504DD1C
+eu_vram = 0x1504E014
+
+# The shotgun's laser sight (look_aim.cpp): after the EU func_15063E84 (0x15064240) returns.
+[[patch]]
+func = "func_15065A5C"
+us_vram = 0x15069028
+eu_vram = 0x150693E0
+
+# The streamed speech's volume (D_800E11BE in the EU version), read into $t4 and $t0 there.
+[[patch]]
+func = "func_151F2E88"
+us_vram = 0x151F366C
+eu_vram = 0x151F3E48
+text = "{ extern int32_t conker_stream_volume(uint8_t*, int32_t); ctx->r12 = conker_stream_volume(rdram, (int32_t)ctx->r12); }"
+
+[[patch]]
+func = "func_151F2E88"
+us_vram = 0x151F36E4
+eu_vram = 0x151F3EC0
+text = "{ extern int32_t conker_stream_volume(uint8_t*, int32_t); ctx->r8 = conker_stream_volume(rdram, (int32_t)ctx->r8); }"
