@@ -151,14 +151,15 @@ target_include_directories(ConkerRecomp PRIVATE
     "${REPO_ROOT}/tools/N64ModernRuntime/N64Recomp/include"
     "${REPO_ROOT}/RecompiledFuncs"
 )
-target_link_libraries(ConkerRecomp PRIVATE RecompiledFuncs librecomp ultramodern)
 if (CONKER_EU)
+    # Before librecomp, which it calls: Linux's linker takes from a library only what's been asked for so far.
+    target_link_libraries(ConkerRecomp PRIVATE RecompiledFuncsEU)
     # overlays_eu.cpp includes RecompiledFuncsEU/recomp_overlays.inl (whose funcs.h is found beside it).
     target_sources(ConkerRecomp PRIVATE src/overlays_eu.cpp)
-    target_link_libraries(ConkerRecomp PRIVATE RecompiledFuncsEU)
     target_compile_definitions(ConkerRecomp PRIVATE CONKER_EU)
     message(STATUS "The EU version is built in (RecompiledFuncsEU/)")
 endif()
+target_link_libraries(ConkerRecomp PRIVATE RecompiledFuncs librecomp ultramodern)
 
 if (CONKER_NETPLAY)
     target_sources(ConkerRecomp PRIVATE src/netplay/harness.cpp src/netplay/profile.cpp src/netplay/hello.cpp
