@@ -3,7 +3,7 @@
 { 0x8002BE00, 0x8002C150 }, // built by the code; main.cpp
 { 0x80038090, 0x800383F0 }, // built by the code; more_bots.cpp
 { 0x80038094, 0x800383F4 }, // built by the code; more_bots.cpp
-{ 0x80038098, 0x800383F8 }, // built by the code; more_bots.cpp
+{ 0x80038098, 0x800383F8 }, // built by the code; more_bots.cpp, windy_effects.cpp
 { 0x8003809C, 0x800383FC }, // built by the code; more_bots.cpp
 { 0x80042A78, 0x80042E08 }, // built by the code; ultra_extras.cpp
 { 0x80042A90, 0x80042E20 }, // built by the code; ultra_extras.cpp
@@ -20,8 +20,9 @@
 { 0x800BE620, 0x800BEA40 }, // built by the code; cutscene_aspect.cpp, netplay/view.cpp, render_fixes.cpp, widescreen.cpp
 { 0x800BE624, 0x800BEA44 }, // built by the code; cutscene_aspect.cpp
 { 0x800BE628, 0x800BEA48 }, // built by the code; field_of_view.cpp, look_aim.cpp, netplay/view.cpp, reticle.cpp, widescreen.cpp
+{ 0x800BE9C0, 0x800BEDE0 }, // built by the code; windy_effects.cpp
 { 0x800BE9C4, 0x800BEDE4 }, // built by the code; netplay/view.cpp, widescreen.cpp
-{ 0x800BE9F0, 0x800BEE10 }, // built by the code; local_achievements.cpp, sound_volumes.cpp
+{ 0x800BE9F0, 0x800BEE10 }, // built by the code; local_achievements.cpp, sound_volumes.cpp, windy_effects.cpp
 { 0x800C35EA, 0x800C3A0A }, // built by the code; cutscene_aspect.cpp, grey_frame.cpp
 { 0x800CC290, 0x800CC6B0 }, // 0x4 into 0x800CC28C; look_aim.cpp
 { 0x800CC2B0, 0x800CC6D0 }, // built by the code; look_aim.cpp

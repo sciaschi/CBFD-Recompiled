@@ -31,10 +31,11 @@ from make_eu_syms import US_SECTIONS, EU_SECTIONS, masked
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-# Not game data: the memory's start and end, the boot code's addresses (osCicId, the entry point), the
-# top areas of the 8MB layout (more_bots.cpp) and constants that only look like addresses.
-FIXED = {0x80000000, 0x80000300, 0x80000310, 0x80001000, 0x80800000, 0x8039CCCA, 0x803F5000, 0x80400000,
-         0x807F4000, 0x807F5000, 0x807FE000}
+# Not game data: the memory's start, the boot code's addresses (osCicId, the entry point), the heap's end and
+# constants that only look like addresses. Nor is anything past the game's 4MB, which only the host uses
+# (more_bots.cpp, windy_effects.cpp).
+FIXED = {0x80000000, 0x80000300, 0x80000310, 0x80001000, 0x8039CCCA, 0x803F5000}
+SPARE = 0x80400000
 # Addresses no code builds that aren't in a structure either, found by watching the US version play; 0 where
 # the EU one isn't known yet (conker::game_address() gives 0 for it in the EU version, which nothing matches).
 FOUND = {
@@ -90,7 +91,7 @@ def main(us_rom, eu_rom):
             code = line.split("//")[0]
             for m in re.finditer(r"0x(80[0-9A-Fa-f]{6})\b", code):
                 addr = int(m.group(1), 16)
-                if addr not in FIXED:
+                if addr not in FIXED and addr < SPARE:
                     used[addr].add(os.path.relpath(path, os.path.join(ROOT, "host", "src")).replace("\\", "/"))
     rows, problems = [], []
     for addr in sorted(used):
