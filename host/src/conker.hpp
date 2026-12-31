@@ -52,6 +52,9 @@ namespace conker {
     // mod_api.cpp: functions the game exports to mods.
     void register_mod_exports();
 
+    // eu_mods.cpp (with CONKER_EU): mods, built against the US version, on the European one.
+    void register_eu_mods();
+
     // cutscene_aspect.cpp: the Cutscene Aspect Ratio setting, full cutscenes in 4:3.
     namespace cutscene_aspect {
         // Every frame, as the game starts its display list: sets the renderer's aspect ratio for a

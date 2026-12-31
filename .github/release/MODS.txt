@@ -1,8 +1,8 @@
 Mods for Conker's Bad Fur Day: Recompiled
 https://github.com/sciaschi/CBFD-Recompiled
 
-These .nrm files work with the Windows, Linux and macOS versions alike, but only
-with the US version of the game: the European one won't start with a mod on.
+These .nrm files work with the Windows, Linux and macOS versions alike, and with
+both the US and European versions of the game.
 
 Installing
   1. Start ConkerRecomp and open the Mods menu.

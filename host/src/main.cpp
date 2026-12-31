@@ -696,6 +696,9 @@ int main(int argc, char** argv) {
 
     conker::register_overlays();
     conker::register_mod_exports();
+#if defined(CONKER_EU)
+    conker::register_eu_mods();
+#endif
 
 #if defined(CONKER_RT64)
     // General: Start Game Directly (issue #133): the game starts without the launcher once a ROM has been

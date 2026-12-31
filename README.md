@@ -72,9 +72,8 @@ yourself instead, read on.
 
 The US version is playable, and has been played through to the end. Known issues:
 
-- The European version is new, and hasn't been played through yet. Mods don't work
-  with it, and netplay hasn't been tried (see
-  [The European version](#the-european-version)).
+- The European version is new, and hasn't been played through yet. Netplay hasn't been
+  tried with it (see [The European version](#the-european-version)).
 - Other regions' ROMs aren't supported, nor are ROM hacks that change the game's code
   (see [ROM hacks](#rom-hacks)).
 - Linux: the game is played on Linux with real GPU drivers, the Steam Deck
@@ -377,9 +376,11 @@ launcher's **Version**.
 
 It's newer here than the US version, so some things aren't done yet:
 
-- **Mods don't work with it.** They're built against the US version's code, and the
-  game won't start with one on: turn them off in the **Mods** menu first. Texture packs
-  haven't been tried with it.
+- **Not every mod may work with it.** Mods are built against the US version's code, and
+  the game converts them for this one as they load, so the same `.nrm` file works on both.
+  A mod that uses something the European version doesn't have, or has changed, can't be
+  converted: the game then says why and doesn't start, until you turn that mod off in
+  the **Mods** menu. Texture packs haven't been tried with it.
 - **Netplay hasn't been tried with it,** and its timing is still the US version's.
 - ROM hacks and translations of the European ROM are refused.
 
@@ -388,7 +389,7 @@ If you build it yourself, the build needs both ROMs (see
 
 ## Mods
 
-Mods are `.nrm` files, and work with the US version only. Install one by copying it
+Mods are `.nrm` files, and work with the US and European versions. Install one by copying it
 into the `mods` folder of the data folder above (or dropping it onto the Mods menu), then enable it in the
 **Mods** menu. Some mods have options there too.
 

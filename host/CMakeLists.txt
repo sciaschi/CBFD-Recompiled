@@ -77,7 +77,7 @@ set(RECOMP_INPUTS conker.toml recomp/conker.us.syms.toml recomp/code_rewrites.tx
 check_recomp_inputs(RecompiledFuncs ${RECOMP_INPUTS})
 # The EU version's (recompile.py makes it when the European ROM is at conker/baserom.eu.z64): the game
 # then plays either ROM.
-set(RECOMP_EU_INPUTS ${RECOMP_INPUTS} recomp/conker.eu.syms.toml recomp/eu_code_rewrites.txt recomp/eu_config.py recomp/make_eu_syms.py recomp/eu_patches.toml)
+set(RECOMP_EU_INPUTS ${RECOMP_INPUTS} recomp/conker.eu.syms.toml recomp/eu_code_rewrites.txt recomp/eu_config.py recomp/make_eu_syms.py recomp/eu_patches.toml recomp/eu_mod_map.py recomp/make_eu_addresses.py)
 set(CONKER_EU OFF)
 if (EXISTS "${REPO_ROOT}/RecompiledFuncsEU/inputs.sha256")
     check_recomp_inputs(RecompiledFuncsEU ${RECOMP_EU_INPUTS})
@@ -154,8 +154,9 @@ target_include_directories(ConkerRecomp PRIVATE
 if (CONKER_EU)
     # Before librecomp, which it calls: Linux's linker takes from a library only what's been asked for so far.
     target_link_libraries(ConkerRecomp PRIVATE RecompiledFuncsEU)
-    # overlays_eu.cpp includes RecompiledFuncsEU/recomp_overlays.inl (whose funcs.h is found beside it).
-    target_sources(ConkerRecomp PRIVATE src/overlays_eu.cpp)
+    # overlays_eu.cpp includes RecompiledFuncsEU/recomp_overlays.inl (whose funcs.h is found beside it), and
+    # eu_mods.cpp its mod_map.inl.
+    target_sources(ConkerRecomp PRIVATE src/overlays_eu.cpp src/eu_mods.cpp)
     target_compile_definitions(ConkerRecomp PRIVATE CONKER_EU)
     message(STATUS "The EU version is built in (RecompiledFuncsEU/)")
 endif()

@@ -15,8 +15,9 @@ ROM hacks that only change the game's assets, such as the uncensored one or the
 Russian translation, work too: load one with the launcher's Add ROM option.
 Version shows the ROM in play and switches between the ROMs you've loaded.
 
-The European version is new here. Code mods (.nrm) don't work with it yet: the game
-won't start with one on, so turn them off in the Mods menu first.
+The European version is new here. Mods made for the US version are converted for it
+as they load. If one can't be, the game says why and doesn't start: turn that mod
+off in the Mods menu.
 
 Windows: Windows 10 or 11, 64-bit, with a Direct3D 12 or Vulkan graphics card.
 Linux: x86-64 with Vulkan, and SDL2, GTK 3 and FreeType installed

@@ -19,7 +19,8 @@ With the European ROM at conker/baserom.eu.z64 too, the EU version is recompiled
 same way into RecompiledFuncsEU/, and the game plays both: its functions come from
 recomp/conker.eu.syms.toml (recomp/make_eu_syms.py), its configuration from
 conker.toml (recomp/eu_config.py), and each function it defines is renamed eu_<name>
-so the two versions' code can be linked into one program.
+so the two versions' code can be linked into one program. recomp/eu_mod_map.py writes
+where each of the US version's functions and data is in it, which mods need.
 
 --bin is the folder with N64Recomp and RSPRecomp; by default the usual CMake build
 folders of tools/N64Recomp are searched. Developers regenerate the committed
@@ -37,6 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "recomp"))
 import emit_tlb_pages  # noqa: E402
 import eu_config  # noqa: E402
+import eu_mod_map  # noqa: E402
 import unpack_rom  # noqa: E402
 
 # Files that shape RecompiledFuncs/; keep in sync with RECOMP_INPUTS in host/CMakeLists.txt.
@@ -45,7 +47,8 @@ RECOMP_INPUTS = ["conker.toml", "recomp/conker.us.syms.toml", "recomp/code_rewri
                  "recomp/audio_ucode.toml"]
 # The same for RecompiledFuncsEU/ (host/CMakeLists.txt's RECOMP_EU_INPUTS).
 RECOMP_EU_INPUTS = RECOMP_INPUTS + ["recomp/conker.eu.syms.toml", "recomp/eu_code_rewrites.txt",
-                                    "recomp/eu_config.py", "recomp/make_eu_syms.py", "recomp/eu_patches.toml"]
+                                    "recomp/eu_config.py", "recomp/make_eu_syms.py", "recomp/eu_patches.toml",
+                                    "recomp/eu_mod_map.py", "recomp/make_eu_addresses.py"]
 BIN_DIRS = ["tools/N64Recomp/build", "tools/N64Recomp/build-win", "tools/N64Recomp/build/Release",
             "tools/N64Recomp/build-win/Release"]
 
@@ -118,6 +121,8 @@ def recompile_eu(n64recomp, build):
                         os.path.join(build, "conker.eu.original.bin"),
                         os.path.join(ROOT, "recomp", "eu_code_rewrites.txt"), os.path.join(out, "tlb_pages.c"),
                         "conker_eu")
+    eu_mod_map.main(open(os.path.join(build, "conker.us.original.bin"), "rb").read(), original,
+                    os.path.join(out, "mod_map.inl"))
     write_inputs(out, RECOMP_EU_INPUTS)
     print(f"Recompiled the EU version: {len(os.listdir(out))} files in RecompiledFuncsEU/ ({renamed} functions)")
 

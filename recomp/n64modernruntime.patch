@@ -72,6 +72,28 @@ index a4cf7e8..d5f544a 100644
      void do_rom_read(uint8_t* rdram, gpr ram_address, uint32_t physical_addr, size_t num_bytes);
      void do_rom_pio(uint8_t* rdram, gpr ram_address, uint32_t physical_addr);
      const Version& get_project_version();
+diff --git a/librecomp/include/librecomp/mods.hpp b/librecomp/include/librecomp/mods.hpp
+index 37556bd..d7cb2e1 100644
+--- a/librecomp/include/librecomp/mods.hpp
++++ b/librecomp/include/librecomp/mods.hpp
+@@ -129,6 +129,7 @@ namespace recomp {
+             OfflineModHooked,
+             NoSpecifiedApiVersion,
+             UnsupportedApiVersion,
++            NotTranslatable,
+         };
+ 
+         std::string error_to_string(CodeModLoadError);
+@@ -621,6 +622,9 @@ namespace recomp {
+         CodeModLoadError validate_api_version(uint32_t api_version, std::string& error_param);
+ 
+         void initialize_mods();
++        // Called with each code mod's symbol file and binary as they're loaded, before they're read, to change them
++        // for the version of the game in play. Returns why the mod can't be used, or an empty string.
++        void set_mod_code_translator(std::function<std::string(std::vector<char>& symbols, std::vector<char>& binary)> translator);
+         void register_embedded_mod(const std::string& mod_id, std::span<const uint8_t> mod_bytes);
+         void register_deprecated_mod(const std::string& mod_id, DeprecationStatus deprecation_status, const Version &maximum_version);
+         void scan_mods();
 diff --git a/librecomp/include/librecomp/overlays.hpp b/librecomp/include/librecomp/overlays.hpp
 index 35703bd..3169003 100644
 --- a/librecomp/include/librecomp/overlays.hpp
@@ -155,8 +177,20 @@ index 0000000..d5483be
 +} // namespace recomp
 +
 +#endif
+diff --git a/librecomp/src/mod_manifest.cpp b/librecomp/src/mod_manifest.cpp
+index 04b67e3..8e31f76 100644
+--- a/librecomp/src/mod_manifest.cpp
++++ b/librecomp/src/mod_manifest.cpp
+@@ -1129,5 +1129,7 @@ std::string recomp::mods::error_to_string(CodeModLoadError error) {
+             return "Mod DLL does not specify an API version";
+         case CodeModLoadError::UnsupportedApiVersion:
+             return "Mod DLL has an unsupported API version";
++        case CodeModLoadError::NotTranslatable:
++            return "The mod can't be used with this version of the game";
+     }
+ }
 diff --git a/librecomp/src/mods.cpp b/librecomp/src/mods.cpp
-index 0f7de83..42c9057 100644
+index 0f7de83..a095eaf 100644
 --- a/librecomp/src/mods.cpp
 +++ b/librecomp/src/mods.cpp
 @@ -149,9 +149,11 @@ private:
@@ -186,6 +220,33 @@ index 0f7de83..42c9057 100644
      *old_flags = 0;
      (void)result;
  }
+@@ -2177,6 +2185,12 @@ void recomp::mods::ModContext::check_dependencies(recomp::mods::ModHandle& mod,
+     }
+ }
+ 
++static std::function<std::string(std::vector<char>&, std::vector<char>&)> mod_code_translator{};
++
++void recomp::mods::set_mod_code_translator(std::function<std::string(std::vector<char>&, std::vector<char>&)> translator) {
++    mod_code_translator = std::move(translator);
++}
++
+ recomp::mods::CodeModLoadError recomp::mods::ModContext::init_mod_code(uint8_t* rdram, const std::unordered_map<uint32_t, uint16_t>& section_vrom_map, ModHandle& mod, int32_t load_address, bool hooks_available, uint32_t& ram_used, std::string& error_param) {
+     // Load the mod symbol data from the file provided in the manifest.
+     bool binary_syms_exists = false;
+@@ -2194,6 +2208,13 @@ recomp::mods::CodeModLoadError recomp::mods::ModContext::init_mod_code(uint8_t*
+         return CodeModLoadError::HasBinaryButNoSyms;
+     }
+ 
++    if (binary_exists && mod_code_translator) {
++        error_param = mod_code_translator(syms_data, binary_data);
++        if (!error_param.empty()) {
++            return CodeModLoadError::NotTranslatable;
++        }
++    }
++
+     std::span<uint8_t> binary_span {reinterpret_cast<uint8_t*>(binary_data.data()), binary_data.size() };
+ 
+     // Parse the symbol file into the recompiler context.
 diff --git a/librecomp/src/overlays.cpp b/librecomp/src/overlays.cpp
 index 8c8e5d1..274c56a 100644
 --- a/librecomp/src/overlays.cpp
