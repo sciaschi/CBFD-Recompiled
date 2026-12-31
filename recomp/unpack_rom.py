@@ -32,16 +32,30 @@ GAME_XOR = 0x8039CCCA
 DEBUGGER = (0x19EA88, 0x1A37E0)
 
 
+class Layout:
+    """Where one version's code is in its ROM (the names as above)."""
+    def __init__(self, name, rom_sha1, image_sha1, init_end, game_rzip, game_data, debugger):
+        self.name, self.rom_sha1, self.image_sha1 = name, rom_sha1, image_sha1
+        self.init_end, self.game_rzip, self.game_data, self.debugger = init_end, game_rzip, game_data, debugger
+
+
+US = Layout("US", ROM_SHA1, IMAGE_SHA1, INIT_END, GAME_RZIP, GAME_DATA, DEBUGGER)
+# The European (PAL) version: the same layout, a little further on. Its image is the same as the US one in
+# form (header, boot, .init, .game's code and data unpacked, .debugger), for the EU recompilation.
+EU = Layout("EU", "ee7bc6656fd1e1d9ffb3d19add759f28b88df710", "c3904f30d9248dae6cb1cd946207a13c1dc96a96",
+            0x2D810, (0x427B0, 0x19EDE8), (0x145ED8, 0x15C638), (0x19EDE8, 0x1A3B40))
+
+
 def rareunzip(block):
     # A 4-byte uncompressed length, then a raw deflate stream.
     return zlib.decompressobj(wbits=-15).decompress(block[4:])
 
 
-def unpack(rom):
-    if hashlib.sha1(rom).hexdigest() != ROM_SHA1:
-        sys.exit("unpack_rom: this isn't the US ROM of Conker's Bad Fur Day in big-endian .z64 "
-                 f"format (SHA-1 {ROM_SHA1})")
-    game = rom[GAME_RZIP[0]:GAME_RZIP[1]]
+def unpack(rom, layout=US):
+    if hashlib.sha1(rom).hexdigest() != layout.rom_sha1:
+        sys.exit(f"unpack_rom: this isn't the {layout.name} ROM of Conker's Bad Fur Day in big-endian .z64 "
+                 f"format (SHA-1 {layout.rom_sha1})")
+    game = rom[layout.game_rzip[0]:layout.game_rzip[1]]
     starts = []
     index = 1
     while True:
@@ -51,9 +65,9 @@ def unpack(rom):
             break
         starts.append(word ^ GAME_XOR)
     code = b"".join(rareunzip(game[a:b]) for a, b in zip(starts, starts[1:]))
-    data = rareunzip(game[GAME_DATA[0]:GAME_DATA[1]])
-    image = rom[:INIT_END] + code + data + rom[DEBUGGER[0]:DEBUGGER[1]]
-    if hashlib.sha1(image).hexdigest() != IMAGE_SHA1:
+    data = rareunzip(game[layout.game_data[0]:layout.game_data[1]])
+    image = rom[:layout.init_end] + code + data + rom[layout.debugger[0]:layout.debugger[1]]
+    if hashlib.sha1(image).hexdigest() != layout.image_sha1:
         sys.exit("unpack_rom: the unpacked code doesn't have the expected SHA-1")
     return bytearray(image)
 

@@ -41,9 +41,9 @@
 #include "game_trig.hpp"
 
 namespace {
-    constexpr uint32_t cameras = 0x800BE628; // D_800BE628, a pointer to the cameras
+    const conker::GameAddress cameras{0x800BE628}; // D_800BE628, a pointer to the cameras
     constexpr uint32_t camera_size = 0x180;
-    constexpr uint32_t cull_scales = 0x800D35E0; // cullScaleX_800D35E0, then y
+    const conker::GameAddress cull_scales{0x800D35E0}; // cullScaleX_800D35E0, then y
     constexpr float degrees_to_radians = 3.14159265358979f / 180.0f;
     constexpr float max_fov = 150.0f;
     // Each frame, the widening moves this fraction of the way to the setting's.

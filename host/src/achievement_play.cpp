@@ -54,16 +54,16 @@ namespace {
         return value;
     }
 
-    constexpr uint32_t arena_players = 0x800BE616;   // D_800BE616
-    constexpr uint32_t character_count = 0x8008FD88; // D_8008FD88
-    constexpr uint32_t character_players = 0x8008FE44; // D_8008FE44
-    constexpr uint32_t character_sides = 0x800E0C00; // D_800E0C00
-    constexpr uint32_t side_won = 0x800E0AC0;        // D_800E0AC0
-    constexpr uint32_t character_deaths = 0x800E0AD0; // D_800E0AD0
-    constexpr uint32_t game_state = 0x8008FDD4;      // gGameState
-    constexpr uint32_t stats = 0x800D2138;           // player 1's
+    const conker::GameAddress arena_players{0x800BE616};   // D_800BE616
+    const conker::GameAddress character_count{0x8008FD88}; // D_8008FD88
+    const conker::GameAddress character_players{0x8008FE44}; // D_8008FE44
+    const conker::GameAddress character_sides{0x800E0C00}; // D_800E0C00
+    const conker::GameAddress side_won{0x800E0AC0};        // D_800E0AC0
+    const conker::GameAddress character_deaths{0x800E0AD0}; // D_800E0AD0
+    const conker::GameAddress game_state{0x8008FDD4};      // gGameState
+    const conker::GameAddress stats{0x800D2138};           // player 1's
     constexpr uint32_t stats_tails = 0x0C;
-    constexpr uint32_t game_cheats = 0x800E9D00;     // D_800E9D00
+    const conker::GameAddress game_cheats{0x800E9D00};     // D_800E9D00
     constexpr uint32_t cheat_lives = 0x200;
     constexpr int sides = 4;
     constexpr int most_characters = 16;

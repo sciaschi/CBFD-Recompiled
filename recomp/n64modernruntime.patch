@@ -43,13 +43,18 @@ index b1b50cb..f33320a 100644
      constexpr int32_t cart_handle = 0x80800000;
      constexpr int32_t drive_handle = (int32_t)(cart_handle + sizeof(OSPiHandle));
 diff --git a/librecomp/include/librecomp/game.hpp b/librecomp/include/librecomp/game.hpp
-index a4cf7e8..a3af6d3 100644
+index a4cf7e8..d5f544a 100644
 --- a/librecomp/include/librecomp/game.hpp
 +++ b/librecomp/include/librecomp/game.hpp
-@@ -38,6 +38,10 @@ namespace recomp {
+@@ -38,6 +38,15 @@ namespace recomp {
  
          void (*on_init_callback)(uint8_t* rdram, recomp_context* context) = nullptr;
  
++        // Optional: called once the ROM to play is loaded and before the code sections are set up
++        // (init_overlays), so a game that carries the code of more than one ROM can register the
++        // sections of the one in play.
++        void (*before_init_callback)(std::span<const uint8_t> rom) = nullptr;
++
 +        // Optional: decides whether a ROM (big-endian) is this game's, in place of comparing
 +        // its hash with rom_hash. Lets a game accept ROM hacks that leave its code alone.
 +        bool (*accept_rom)(std::span<const uint8_t> rom) = nullptr;
@@ -57,7 +62,7 @@ index a4cf7e8..a3af6d3 100644
          std::u8string stored_filename() const;
      };
      struct Version {
-@@ -93,6 +97,9 @@ namespace recomp {
+@@ -93,6 +102,9 @@ namespace recomp {
      bool is_rom_loaded();
      void set_rom_contents(std::vector<uint8_t>&& new_rom);
      std::span<const uint8_t> get_rom();
@@ -67,6 +72,28 @@ index a4cf7e8..a3af6d3 100644
      void do_rom_read(uint8_t* rdram, gpr ram_address, uint32_t physical_addr, size_t num_bytes);
      void do_rom_pio(uint8_t* rdram, gpr ram_address, uint32_t physical_addr);
      const Version& get_project_version();
+diff --git a/librecomp/include/librecomp/mods.hpp b/librecomp/include/librecomp/mods.hpp
+index 37556bd..d7cb2e1 100644
+--- a/librecomp/include/librecomp/mods.hpp
++++ b/librecomp/include/librecomp/mods.hpp
+@@ -129,6 +129,7 @@ namespace recomp {
+             OfflineModHooked,
+             NoSpecifiedApiVersion,
+             UnsupportedApiVersion,
++            NotTranslatable,
+         };
+ 
+         std::string error_to_string(CodeModLoadError);
+@@ -621,6 +622,9 @@ namespace recomp {
+         CodeModLoadError validate_api_version(uint32_t api_version, std::string& error_param);
+ 
+         void initialize_mods();
++        // Called with each code mod's symbol file and binary as they're loaded, before they're read, to change them
++        // for the version of the game in play. Returns why the mod can't be used, or an empty string.
++        void set_mod_code_translator(std::function<std::string(std::vector<char>& symbols, std::vector<char>& binary)> translator);
+         void register_embedded_mod(const std::string& mod_id, std::span<const uint8_t> mod_bytes);
+         void register_deprecated_mod(const std::string& mod_id, DeprecationStatus deprecation_status, const Version &maximum_version);
+         void scan_mods();
 diff --git a/librecomp/include/librecomp/overlays.hpp b/librecomp/include/librecomp/overlays.hpp
 index 35703bd..3169003 100644
 --- a/librecomp/include/librecomp/overlays.hpp
@@ -150,8 +177,20 @@ index 0000000..d5483be
 +} // namespace recomp
 +
 +#endif
+diff --git a/librecomp/src/mod_manifest.cpp b/librecomp/src/mod_manifest.cpp
+index 04b67e3..8e31f76 100644
+--- a/librecomp/src/mod_manifest.cpp
++++ b/librecomp/src/mod_manifest.cpp
+@@ -1129,5 +1129,7 @@ std::string recomp::mods::error_to_string(CodeModLoadError error) {
+             return "Mod DLL does not specify an API version";
+         case CodeModLoadError::UnsupportedApiVersion:
+             return "Mod DLL has an unsupported API version";
++        case CodeModLoadError::NotTranslatable:
++            return "The mod can't be used with this version of the game";
+     }
+ }
 diff --git a/librecomp/src/mods.cpp b/librecomp/src/mods.cpp
-index 0f7de83..42c9057 100644
+index 0f7de83..a095eaf 100644
 --- a/librecomp/src/mods.cpp
 +++ b/librecomp/src/mods.cpp
 @@ -149,9 +149,11 @@ private:
@@ -181,6 +220,33 @@ index 0f7de83..42c9057 100644
      *old_flags = 0;
      (void)result;
  }
+@@ -2177,6 +2185,12 @@ void recomp::mods::ModContext::check_dependencies(recomp::mods::ModHandle& mod,
+     }
+ }
+ 
++static std::function<std::string(std::vector<char>&, std::vector<char>&)> mod_code_translator{};
++
++void recomp::mods::set_mod_code_translator(std::function<std::string(std::vector<char>&, std::vector<char>&)> translator) {
++    mod_code_translator = std::move(translator);
++}
++
+ recomp::mods::CodeModLoadError recomp::mods::ModContext::init_mod_code(uint8_t* rdram, const std::unordered_map<uint32_t, uint16_t>& section_vrom_map, ModHandle& mod, int32_t load_address, bool hooks_available, uint32_t& ram_used, std::string& error_param) {
+     // Load the mod symbol data from the file provided in the manifest.
+     bool binary_syms_exists = false;
+@@ -2194,6 +2208,13 @@ recomp::mods::CodeModLoadError recomp::mods::ModContext::init_mod_code(uint8_t*
+         return CodeModLoadError::HasBinaryButNoSyms;
+     }
+ 
++    if (binary_exists && mod_code_translator) {
++        error_param = mod_code_translator(syms_data, binary_data);
++        if (!error_param.empty()) {
++            return CodeModLoadError::NotTranslatable;
++        }
++    }
++
+     std::span<uint8_t> binary_span {reinterpret_cast<uint8_t*>(binary_data.data()), binary_data.size() };
+ 
+     // Parse the symbol file into the recompiler context.
 diff --git a/librecomp/src/overlays.cpp b/librecomp/src/overlays.cpp
 index 8c8e5d1..274c56a 100644
 --- a/librecomp/src/overlays.cpp
@@ -284,7 +350,7 @@ index 43509ba..39b4a99 100644
      ctx->r2 = 0;
  }
 diff --git a/librecomp/src/recomp.cpp b/librecomp/src/recomp.cpp
-index 850689d..2fdd7a1 100644
+index 850689d..3763a5d 100644
 --- a/librecomp/src/recomp.cpp
 +++ b/librecomp/src/recomp.cpp
 @@ -21,6 +21,7 @@
@@ -364,7 +430,17 @@ index 850689d..2fdd7a1 100644
  std::string recomp::current_mod_game_id() {
      auto find_it = game_roms.find(current_game_id());
      const recomp::GameEntry& game_entry = find_it->second;
-@@ -933,27 +955,34 @@ void recomp::start(const recomp::Configuration& cfg) {
+@@ -712,6 +734,9 @@ bool wait_for_game_started(uint8_t* rdram, recomp_context* context) {
+                 auto find_it = game_roms.find(current_game.value());
+                 const recomp::GameEntry& game_entry = find_it->second;
+ 
++                if (game_entry.before_init_callback) {
++                    game_entry.before_init_callback(recomp::get_rom());
++                }
+                 init(rdram, context, game_entry.entrypoint_address);
+                 if (game_entry.on_init_callback) {
+                     game_entry.on_init_callback(rdram, context);
+@@ -933,27 +958,34 @@ void recomp::start(const recomp::Configuration& cfg) {
  
      // Allocate rdram without comitting it. Use a platform-specific virtual allocation function
      // that initializes to zero. Protect the region above the memory size to catch accesses to invalid addresses.
@@ -407,7 +483,7 @@ index 850689d..2fdd7a1 100644
          }
      }
  #endif
-@@ -995,18 +1024,10 @@ void recomp::start(const recomp::Configuration& cfg) {
+@@ -995,18 +1027,10 @@ void recomp::start(const recomp::Configuration& cfg) {
      ultramodern::join_event_threads();
      ultramodern::join_thread_cleaner_thread();
      ultramodern::join_saving_thread();
@@ -1299,7 +1375,7 @@ index 0000000..a0ffef6
 +
 +#endif
 diff --git a/ultramodern/include/ultramodern/ultramodern.hpp b/ultramodern/include/ultramodern/ultramodern.hpp
-index 46aea61..f02b2fe 100644
+index 46aea61..8524194 100644
 --- a/ultramodern/include/ultramodern/ultramodern.hpp
 +++ b/ultramodern/include/ultramodern/ultramodern.hpp
 @@ -25,6 +25,19 @@ struct UltraThreadContext {
@@ -1332,7 +1408,17 @@ index 46aea61..f02b2fe 100644
  void set_entrypoint_thread();
  bool is_entrypoint_thread();
  bool is_game_thread();
-@@ -148,6 +164,7 @@ void quit();
+@@ -113,6 +129,9 @@ void sleep_until(const std::chrono::high_resolution_clock::time_point& time_poin
+ // Graphics
+ uint32_t get_target_framerate(uint32_t original);
+ uint32_t get_display_refresh_rate();
++// Video interrupts a second: 60 (NTSC, the default) or 50 (PAL). Set before the game starts.
++void set_vi_rate(uint32_t rate);
++uint32_t get_vi_rate();
+ float get_resolution_scale();
+ void trigger_config_action();
+ 
+@@ -148,6 +167,7 @@ void quit();
  void join_event_threads();
  void join_thread_cleaner_thread();
  void join_saving_thread();
@@ -1340,8 +1426,21 @@ index 46aea61..f02b2fe 100644
  
  void set_audio_callbacks(const audio_callbacks_t& callbacks);
  
+diff --git a/ultramodern/src/audio.cpp b/ultramodern/src/audio.cpp
+index 3198be0..bfac808 100644
+--- a/ultramodern/src/audio.cpp
++++ b/ultramodern/src/audio.cpp
+@@ -56,7 +56,7 @@ uint32_t ultramodern::get_remaining_audio_bytes() {
+     // there are enough samples even if the audio thread experiences a small amount of lag. This prevents
+     // audio popping on games that use the buffered audio byte count to determine how many samples
+     // to generate.
+-    uint32_t samples_per_vi = (sample_rate / 60);
++    uint32_t samples_per_vi = (sample_rate / ultramodern::get_vi_rate());
+     if (buffered_byte_count > static_cast<uint32_t>(buffer_offset_frames * sizeof(int16_t) * samples_per_vi)) {
+         buffered_byte_count -= static_cast<uint32_t>(buffer_offset_frames * sizeof(int16_t) * samples_per_vi);
+     }
 diff --git a/ultramodern/src/events.cpp b/ultramodern/src/events.cpp
-index 17d7a47..47d1957 100644
+index 17d7a47..412357d 100644
 --- a/ultramodern/src/events.cpp
 +++ b/ultramodern/src/events.cpp
 @@ -17,6 +17,8 @@
@@ -1462,7 +1561,7 @@ index 17d7a47..47d1957 100644
  void vi_thread_func() {
      ultramodern::set_native_thread_name("VI Thread");
      // This thread should be prioritized over every other thread in the application, as it's what allows
-@@ -191,8 +286,6 @@ void vi_thread_func() {
+@@ -191,11 +286,9 @@ void vi_thread_func() {
      ultramodern::set_native_thread_priority(ultramodern::ThreadPriority::Critical);
      using namespace std::chrono_literals;
  
@@ -1470,8 +1569,12 @@ index 17d7a47..47d1957 100644
 -
      while (!exited) {
          // Determine the next VI time (more accurate than adding 16ms each VI interrupt)
-         auto next = ultramodern::get_start() + (total_vis * 1000000us) / (60 * ultramodern::get_speed_multiplier());
-@@ -210,6 +303,22 @@ void vi_thread_func() {
+-        auto next = ultramodern::get_start() + (total_vis * 1000000us) / (60 * ultramodern::get_speed_multiplier());
++        auto next = ultramodern::get_start() + (total_vis * 1000000us) / (ultramodern::get_vi_rate() * ultramodern::get_speed_multiplier());
+         //if (next > std::chrono::high_resolution_clock::now()) {
+         //    printf("Sleeping for %" PRIu64 " us to get from %" PRIu64 " us to %" PRIu64 " us \n",
+         //        (next - std::chrono::high_resolution_clock::now()) / 1us,
+@@ -210,9 +303,25 @@ void vi_thread_func() {
              next = std::chrono::high_resolution_clock::now();
          }
          ultramodern::sleep_until(next);
@@ -1493,8 +1596,12 @@ index 17d7a47..47d1957 100644
 +        }
          auto time_now = ultramodern::time_since_start();
          // Calculate how many VIs have passed
-         uint64_t new_total_vis = (time_now * (60 * ultramodern::get_speed_multiplier()) / 1000ms) + 1;
-@@ -295,6 +404,7 @@ void task_thread_func(uint8_t* rdram, moodycamel::LightweightSemaphore* thread_r
+-        uint64_t new_total_vis = (time_now * (60 * ultramodern::get_speed_multiplier()) / 1000ms) + 1;
++        uint64_t new_total_vis = (time_now * (ultramodern::get_vi_rate() * ultramodern::get_speed_multiplier()) / 1000ms) + 1;
+         if (new_total_vis > total_vis + 1) {
+             //printf("Skipped % " PRId64 " frames in VI interupt thread!\n", new_total_vis - total_vis - 1);
+         }
+@@ -295,10 +404,21 @@ void task_thread_func(uint8_t* rdram, moodycamel::LightweightSemaphore* thread_r
  
          // Tell the game that the RSP has completed
          sp_complete();
@@ -1502,7 +1609,21 @@ index 17d7a47..47d1957 100644
      }
  }
  
-@@ -364,11 +474,16 @@ void gfx_thread_func(uint8_t* rdram, moodycamel::LightweightSemaphore* thread_re
+ std::atomic_uint32_t display_refresh_rate = 60;
++
++static std::atomic_uint32_t vi_rate = 60;
++
++void ultramodern::set_vi_rate(uint32_t rate) {
++    vi_rate = rate;
++}
++
++uint32_t ultramodern::get_vi_rate() {
++    return vi_rate.load();
++}
+ std::atomic<float> resolution_scale = 1.0f;
+ 
+ uint32_t ultramodern::get_target_framerate(uint32_t original) {
+@@ -364,11 +484,16 @@ void gfx_thread_func(uint8_t* rdram, moodycamel::LightweightSemaphore* thread_re
          if (events_context.action_queue.wait_dequeue_timed(action, 1ms)) {
              // Determine the action type and act on it
              if (const auto* task_action = std::get_if<SpTaskAction>(&action)) {
@@ -1520,7 +1641,7 @@ index 17d7a47..47d1957 100644
                  ultramodern::measure_input_latency();
  
                  PTR(u64) displaylist = task_action->task.t.data_ptr;
-@@ -378,7 +493,14 @@ void gfx_thread_func(uint8_t* rdram, moodycamel::LightweightSemaphore* thread_re
+@@ -378,7 +503,14 @@ void gfx_thread_func(uint8_t* rdram, moodycamel::LightweightSemaphore* thread_re
                  renderer_context->send_dl(&task_action->task);
                  [[maybe_unused]] auto renderer_end = std::chrono::high_resolution_clock::now();
  
@@ -1536,7 +1657,7 @@ index 17d7a47..47d1957 100644
                  // TODO hook the parsed event up to the actual parsing point when a callback is added to RT64.
                  ultramodern::extensions::on_displaylist_parsed(displaylist);
                  ultramodern::extensions::on_displaylist_completed(displaylist);
-@@ -400,6 +522,10 @@ void gfx_thread_func(uint8_t* rdram, moodycamel::LightweightSemaphore* thread_re
+@@ -400,6 +532,10 @@ void gfx_thread_func(uint8_t* rdram, moodycamel::LightweightSemaphore* thread_re
              else if (const auto* dummy_workload_action = std::get_if<DummyWorkloadAction>(&action)) {
                  renderer_context->send_dummy_workload(dummy_workload_action->fb_address);
              }
@@ -1547,7 +1668,7 @@ index 17d7a47..47d1957 100644
          }
      }
  
-@@ -565,6 +691,40 @@ extern "C" PTR(void) osViGetCurrentFramebuffer() {
+@@ -565,6 +701,40 @@ extern "C" PTR(void) osViGetCurrentFramebuffer() {
  void ultramodern::submit_rsp_task(RDRAM_ARG PTR(OSTask) task_) {
      OSTask* task = TO_PTR(OSTask, task_);
  
@@ -1588,7 +1709,7 @@ index 17d7a47..47d1957 100644
      // Send gfx tasks to the graphics action queue
      if (task->t.type == M_GFXTASK) {
          events_context.action_queue.enqueue(SpTaskAction{ *task });
-@@ -575,6 +735,57 @@ void ultramodern::submit_rsp_task(RDRAM_ARG PTR(OSTask) task_) {
+@@ -575,6 +745,57 @@ void ultramodern::submit_rsp_task(RDRAM_ARG PTR(OSTask) task_) {
      }
  }
  

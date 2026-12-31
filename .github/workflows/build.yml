@@ -99,8 +99,13 @@ jobs:
         run: |
           set CONKER_CMAKE_ARGS=%CCACHE_CMAKE_ARGS% -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
           ccache -z
+          set EU=rom-src\baserom.eu.z64
+          if not exist %EU% (
+            echo ::notice::no baserom.eu.z64 in the ROM repository: building without the European version
+            set EU=
+          )
           rem Without call, cmd doesn't come back from build.cmd.
-          call build.cmd rom-src\baserom.us.z64 || exit /b 1
+          call build.cmd rom-src\baserom.us.z64 %EU% || exit /b 1
           ccache -s
 
       # Right after the build, so a later step failing doesn't throw it away.
@@ -145,7 +150,9 @@ jobs:
           CONKER_CMAKE_ARGS: ${{ env.CCACHE_CMAKE_ARGS }}
         run: |
           ccache -z
-          ./build.sh rom-src/baserom.us.z64 < /dev/null
+          eu=rom-src/baserom.eu.z64
+          [ -f "$eu" ] || { echo "::notice::no baserom.eu.z64 in the ROM repository: building without the European version"; eu=; }
+          ./build.sh rom-src/baserom.us.z64 $eu < /dev/null
           ccache -s
 
       # Right after the build, so a later step failing doesn't throw it away.
@@ -199,7 +206,9 @@ jobs:
             -DCMAKE_OBJC_COMPILER_LAUNCHER=ccache -DCMAKE_OBJCXX_COMPILER_LAUNCHER=ccache
         run: |
           ccache -z
-          ./build.sh rom-src/baserom.us.z64 < /dev/null
+          eu=rom-src/baserom.eu.z64
+          [ -f "$eu" ] || { echo "::notice::no baserom.eu.z64 in the ROM repository: building without the European version"; eu=; }
+          ./build.sh rom-src/baserom.us.z64 $eu < /dev/null
           ccache -s
 
       # Right after the build, so a later step failing doesn't throw it away.

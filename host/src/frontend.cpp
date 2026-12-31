@@ -322,11 +322,18 @@ namespace {
             }
             recomp::RomValidationError result = recomp::select_rom(path, supported_games[0].game_id);
             if (result == recomp::RomValidationError::IncorrectVersion) {
-                // Conker's Bad Fur Day, but not a US ROM the game plays: say which region it is.
+                // Conker's Bad Fur Day, but not a ROM the game plays: say which region it is.
                 std::string region = conker::roms::region_of(path);
                 if (!region.empty() && region != "US") {
+#if defined(CONKER_EU)
+                    std::string text = region == "European" ? "This is a changed European ROM of Conker's Bad Fur Day. Only "
+                        "the original is supported (ROM hacks have to be of the US version)." :
+                        "This is the " + region + " version of Conker's Bad Fur Day. Only the US and European versions "
+                        "are supported (and ROM hacks of the US one that only change the game's assets).";
+#else
                     std::string text = "This is the " + region + " version of Conker's Bad Fur Day. Only the US "
                         "version is supported (and ROM hacks of it that only change the game's assets).";
+#endif
                     recompui::message_box(text.c_str());
                     return;
                 }

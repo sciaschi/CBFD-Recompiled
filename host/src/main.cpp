@@ -262,7 +262,6 @@ static bool attach_parent_console() {
 }
 #endif
 
-extern "C" void recomp_entrypoint(uint8_t* rdram, recomp_context* ctx);
 // Conker's audio microcode, recompiled by RSPRecomp (recomp/audio_ucode.toml).
 RspExitReason conker_audio_ucode(uint8_t* rdram, uint32_t ucode_addr);
 
@@ -298,7 +297,7 @@ namespace {
 
         // Game code reads libultra's __osRunningThread directly (e.g. func_10004514
         // reads its id); have the runtime keep it pointing at the running thread.
-        constexpr int32_t osRunningThread = 0x8002BE00;
+        const conker::GameGpr osRunningThread{0x8002BE00};
         ultramodern::set_running_thread_variable(osRunningThread);
 
 #if defined(CONKER_NETPLAY)
@@ -492,6 +491,13 @@ void conker::return_to_launcher() {
     ultramodern::quit();
 }
 
+// The versions this build plays.
+#if defined(CONKER_EU)
+#define CONKER_VERSIONS "US or European"
+#else
+#define CONKER_VERSIONS "US"
+#endif
+
 const char* conker::rom_error_text(recomp::RomValidationError error) {
     switch (error) {
         case recomp::RomValidationError::FailedToOpen:
@@ -499,9 +505,9 @@ const char* conker::rom_error_text(recomp::RomValidationError error) {
         case recomp::RomValidationError::NotARom:
             return "The file isn't an N64 ROM.";
         case recomp::RomValidationError::IncorrectRom:
-            return "This isn't the US version of Conker's Bad Fur Day, the only one supported.";
+            return "This isn't the " CONKER_VERSIONS " version of Conker's Bad Fur Day.";
         case recomp::RomValidationError::IncorrectVersion:
-            return "This is Conker's Bad Fur Day, but not the US version, or a ROM hack that changes the "
+            return "This is Conker's Bad Fur Day, but not the " CONKER_VERSIONS " version, or a ROM hack that changes the "
                 "game's code (hacks that only change its assets, such as its audio or textures, work).";
         default:
             return "The ROM couldn't be loaded.";
@@ -672,7 +678,9 @@ int main(int argc, char** argv) {
     game.has_compressed_code = true;
     game.decompression_routine = conker::decompress_rom;
     game.entrypoint_address = (gpr)(int32_t)0x80001000u;
-    game.entrypoint = recomp_entrypoint;
+    // The US or the European version's code (overlays.cpp), as before_init picked it for the ROM in play.
+    game.entrypoint = conker::entrypoint;
+    game.before_init_callback = conker::before_init;
 #if defined(CONKER_NETPLAY)
     // Always: a netplay match can be started from the menu.
     game.entrypoint = conker::harness::entrypoint;
@@ -688,6 +696,9 @@ int main(int argc, char** argv) {
 
     conker::register_overlays();
     conker::register_mod_exports();
+#if defined(CONKER_EU)
+    conker::register_eu_mods();
+#endif
 
 #if defined(CONKER_RT64)
     // General: Start Game Directly (issue #133): the game starts without the launcher once a ROM has been

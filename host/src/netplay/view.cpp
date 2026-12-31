@@ -55,11 +55,11 @@ namespace RT64 {
 }
 
 namespace {
-    constexpr gpr cameras_pointer = (gpr)(int32_t)0x800BE628;
-    constexpr gpr frame_width_address = (gpr)(int32_t)0x800BE620;
-    constexpr gpr pause_counter_address = (gpr)(int32_t)0x80082F90;
-    constexpr gpr pause_picture_address = (gpr)(int32_t)0x800BE9C4;   // D_800BE9C4, the pause's copy of the frame
-    constexpr gpr motion_blur_copy_address = (gpr)(int32_t)0x800BE570; // D_800BE570, the motion blur's
+    const conker::GameGpr cameras_pointer{0x800BE628};
+    const conker::GameGpr frame_width_address{0x800BE620};
+    const conker::GameGpr pause_counter_address{0x80082F90};
+    const conker::GameGpr pause_picture_address{0x800BE9C4};   // D_800BE9C4, the pause's copy of the frame
+    const conker::GameGpr motion_blur_copy_address{0x800BE570}; // D_800BE570, the motion blur's
     constexpr uint32_t camera_size = 0x180;
     constexpr int32_t camera_top = 0x24, camera_bottom = 0x28, camera_left = 0x2C, camera_right = 0x30;
     constexpr float frame_height = 216.0f;

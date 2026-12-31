@@ -58,7 +58,7 @@ extern "C" void conker_camera_depth_row(uint8_t* rdram, recomp_context* ctx) {
     // As many pixels as the game made the row: func_15005290 allocates each camera's (D_800BE2B0, copied to
     // +0x8BC as the camera starts) as the frame's width (D_800BE620, 292, set once) times 2 bytes, and the RDP's
     // copy fills that much. (The 640 only keeps a broken width from writing far.)
-    const int32_t width = std::clamp((int32_t)MEM_W(0, (gpr)(int32_t)0x800BE620), (int32_t)0, (int32_t)640);
+    const int32_t width = std::clamp((int32_t)MEM_W(0, (gpr)(int32_t)conker::game_address(0x800BE620)), (int32_t)0, (int32_t)640);
     for (int32_t x = 0; x < width; x++) {
         MEM_H(x * 2, row) = (int16_t)0xFFFC;
     }
@@ -182,7 +182,7 @@ extern "C" void conker_depth_copy_probes(uint8_t* rdram, recomp_context* ctx) {
 // 0x150AD770), hence the cap.
 
 namespace {
-    constexpr uint32_t scene_data = 0x800B0DF0;      // D_800B0DF0: the scene's data
+    const conker::GameAddress scene_data{0x800B0DF0};      // D_800B0DF0: the scene's data
     constexpr uint32_t display_list_room = 400;      // the game's, for what's drawn unchecked
 
     // The commands the game allocates a list for: the budget and its 400 (the scene's data at +0x1C,

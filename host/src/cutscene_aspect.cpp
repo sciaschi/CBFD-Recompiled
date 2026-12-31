@@ -31,9 +31,9 @@
 #endif
 
 namespace {
-    constexpr uint32_t cutscene_playing = 0x800C35EA;   // D_800C35EA, a byte per slot
-    constexpr uint32_t frame_width = 0x800BE620;        // D_800BE620, pixels (292 in play)
-    constexpr uint32_t frame_height = 0x800BE624;       // D_800BE624, pixels (216 in play)
+    const conker::GameAddress cutscene_playing{0x800C35EA};   // D_800C35EA, a byte per slot
+    const conker::GameAddress frame_width{0x800BE620};        // D_800BE620, pixels (292 in play)
+    const conker::GameAddress frame_height{0x800BE624};       // D_800BE624, pixels (216 in play)
 
     // RT64's extended GBI for F3DEX2 (as in widescreen.cpp): the no-op carries its enable.
     constexpr uint32_t rt64_hook_opcode = 0xE0;

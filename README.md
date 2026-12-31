@@ -2,22 +2,22 @@
 
 # Conker's Bad Fur Day: Recompiled
 
-A native PC port of **Conker's Bad Fur Day** (N64, US version). It's built by
-statically recompiling the game with [N64Recomp](https://github.com/N64Recomp/N64Recomp),
+A native PC port of **Conker's Bad Fur Day** (N64, US and European versions). It's
+built by statically recompiling the game with [N64Recomp](https://github.com/N64Recomp/N64Recomp),
 starting from the [Conker decompilation](https://github.com/mkst/conker). It runs on
 [N64ModernRuntime](https://github.com/N64Recomp/N64ModernRuntime) and is rendered by
 [RT64](https://github.com/rt64/rt64).
 
 > **This repository contains no game data.** You need your own legally obtained
-> copy of the US ROM. Everything from the game is extracted from that ROM on
+> copy of the ROM. Everything from the game is extracted from that ROM on
 > your machine during the build.
 
 ## Download
 
 Ready-to-play Windows, Linux and macOS (Apple Silicon, macOS 15 or later) builds
 are on the [Releases page](https://github.com/sciaschi/CBFD-Recompiled/releases).
-Unpack one anywhere, run `ConkerRecomp`, and pick your US ROM in the launcher the
-first time. The packages contain no game data: you still need your own ROM. The
+Unpack one anywhere, run `ConkerRecomp`, and pick your US or European ROM in the launcher
+the first time. The packages contain no game data: you still need your own ROM. The
 macOS app isn't signed with an Apple developer ID, so the first time, open it and
 then choose **Open Anyway** in System Settings > Privacy & Security. To build it
 yourself instead, read on.
@@ -54,6 +54,8 @@ yourself instead, read on.
 - Shadows ease toward the light they're cast from, instead of snapping about with
   flickering lights.
 - Achievements, the program's own, for reaching the game's scenes.
+- The US and European versions, each running its own code in the same program (see
+  [The European version](#the-european-version)).
 - ROM hacks that only change the game's assets, such as the uncensored ROM and the
   Russian, German and Brazilian Portuguese translations, with the launcher switching
   between them.
@@ -68,10 +70,12 @@ yourself instead, read on.
 
 ## Status
 
-The game is playable, and has been played through to the end. Known issues:
+The US version is playable, and has been played through to the end. Known issues:
 
-- Only the US ROM is supported (and ROM hacks that only change its assets: see
-  [ROM hacks](#rom-hacks)).
+- The European version is new, and hasn't been played through yet. Netplay hasn't been
+  tried with it (see [The European version](#the-european-version)).
+- Other regions' ROMs aren't supported, nor are ROM hacks that change the game's code
+  (see [ROM hacks](#rom-hacks)).
 - Linux: the game is played on Linux with real GPU drivers, the Steam Deck
   included, and the build is tested on Ubuntu 24.04. Reports from other
   distributions and GPUs are welcome, especially about performance or audio.
@@ -90,6 +94,10 @@ folder on macOS, or where the game's folder can't be written to); the run before
 - The **US** ROM of Conker's Bad Fur Day in big-endian `.z64` format, with
   SHA-1 `4cbadd3c4e0729dec46af64ad018050eada4f47a`. It is never committed: the
   build extracts what it needs from your copy.
+- To play the European version too, its ROM as well (`.z64`, SHA-1
+  `ee7bc6656fd1e1d9ffb3d19add759f28b88df710`), given to the build after the US one:
+  `build.cmd us.z64 eu.z64` or `./build.sh us.z64 eu.z64`. The US ROM is needed either
+  way, and without the European one you get a build that only plays the US version.
 - A folder path without an apostrophe (`'`) to clone into. Some of RT64's build
   steps break on one.
 
@@ -210,7 +218,8 @@ changed.
 3. Runs `recomp/recompile.py`, which unpacks the game's code from your ROM and
    recompiles it into `RecompiledFuncs/`. Which functions there are, and where,
    comes from `recomp/conker.us.syms.toml`: names, addresses and sizes, but no
-   code. The code itself only ever comes from your ROM.
+   code. The code itself only ever comes from your ROM. With the European ROM too
+   (`conker/baserom.eu.z64`), it does the same into `RecompiledFuncsEU/`.
 4. Builds the game (`host/`) with CMake.
 
 ### Working on the decompilation
@@ -356,14 +365,32 @@ The launcher's **Version** option says which ROM is in play, with its region (fo
 example **Version: US Original** or **Version: US Uncensored**), and so does the
 window's title. **Add ROM** loads another: pick the hack's `.z64`, and it's put in
 play. After that, selecting Version switches between the ROMs you've loaded. Other
-regions' ROMs (such as the European one) are refused, with a message naming the
-region. Each is kept in `rom_versions/` in the data
-folder (64 MB apiece). Saves are shared between them.
+regions' ROMs are refused, with a message naming the region. Each is kept in
+`rom_versions/` in the data folder (64 MB apiece). Saves are shared between them.
+
+## The European version
+
+The European ROM (**Version: EU Original**) runs at a European N64's 50 Hz rather
+than 60 Hz. Load it as you would the US one, and switch between the two with the
+launcher's **Version**.
+
+It's newer here than the US version, so some things aren't done yet:
+
+- **Not every mod may work with it.** Mods are built against the US version's code, and
+  the game converts them for this one as they load, so the same `.nrm` file works on both.
+  A mod that uses something the European version doesn't have, or has changed, can't be
+  converted: the game then says why and doesn't start, until you turn that mod off in
+  the **Mods** menu. Texture packs haven't been tried with it.
+- **Netplay hasn't been tried with it,** and its timing is still the US version's.
+- ROM hacks and translations of the European ROM are refused.
+
+If you build it yourself, the build needs both ROMs (see
+[What you need to build it](#what-you-need-to-build-it)).
 
 ## Mods
 
-Mods are `.nrm` files. Install one by copying it into the `mods` folder of the
-data folder above (or dropping it onto the Mods menu), then enable it in the
+Mods are `.nrm` files, and work with the US and European versions. Install one by copying it
+into the `mods` folder of the data folder above (or dropping it onto the Mods menu), then enable it in the
 **Mods** menu. Some mods have options there too.
 
 Each release has the included mods built, in its `Mods` zip (the same `.nrm`

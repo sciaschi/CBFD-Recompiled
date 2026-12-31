@@ -1,8 +1,9 @@
 #!/bin/sh
 # Builds Conker's Bad Fur Day: Recompiled from a clone and your ROM, in one go:
-#   ./build.sh [path/to/rom.z64]
-# The ROM is copied to conker/baserom.us.z64 (needed once). Safe to run again after
-# `git pull`: every step skips what's already done or only rebuilds what changed.
+#   ./build.sh [path/to/us-rom.z64 [path/to/eu-rom.z64]]
+# The US ROM is copied to conker/baserom.us.z64 (needed once). With the European ROM too
+# (conker/baserom.eu.z64), the game built plays both. Safe to run again after `git pull`:
+# every step skips what's already done or only rebuilds what changed.
 #   --decomp  for developers: also build the decompilation (checked against your ROM)
 #             and regenerate the committed symbols from it (recomp/run.sh), which
 #             needs the decompilation's tools too (IDO runs through binutils-mips)
@@ -13,11 +14,12 @@ cd "$(dirname "$0")"
 ROOT=$(pwd)
 DECOMP=
 ROM=
+EU_ROM=
 for arg in "$@"; do
     case "$arg" in
         --decomp) DECOMP=1 ;;
-        -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-        *) ROM=$arg ;;
+        -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) if [ -z "$ROM" ]; then ROM=$arg; else EU_ROM=$arg; fi ;;
     esac
 done
 MACOS=
@@ -145,15 +147,24 @@ fi
 
 # ---------------------------------------------------------------- the ROM
 BASEROM=conker/baserom.us.z64
+EU_BASEROM=conker/baserom.eu.z64
 if [ -n "$ROM" ]; then
     [ -f "$ROM" ] || fail "no file at $ROM."
     step "Copying your ROM to $BASEROM"
     cp "$ROM" "$BASEROM"
 fi
+if [ -n "$EU_ROM" ]; then
+    [ -f "$EU_ROM" ] || fail "no file at $EU_ROM."
+    step "Copying your European ROM to $EU_BASEROM"
+    cp "$EU_ROM" "$EU_BASEROM"
+fi
 [ -f "$BASEROM" ] || fail "no ROM yet. Run this with the path to your ROM, for example:
   ./build.sh ~/Downloads/conker.z64"
 # Checks it's the right ROM (it says so if not).
 python3 -c "import sys; sys.path.insert(0, 'recomp'); import unpack_rom; unpack_rom.unpack(open('$BASEROM', 'rb').read())"
+if [ -f "$EU_BASEROM" ]; then
+    python3 -c "import sys; sys.path.insert(0, 'recomp'); import unpack_rom; unpack_rom.unpack(open('$EU_BASEROM', 'rb').read(), unpack_rom.EU)"
+fi
 
 # ---------------------------------------------------------------- tools
 step "Getting the submodules"

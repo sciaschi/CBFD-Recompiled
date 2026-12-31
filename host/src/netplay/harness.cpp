@@ -1545,14 +1545,12 @@ ultramodern::input::connected_device_info_t conker::harness::connected_device_in
     return { ultramodern::input::Device::None, ultramodern::input::Pak::None };
 }
 
-extern "C" void recomp_entrypoint(uint8_t* rdram, recomp_context* ctx);
-
 // Every run starts from an empty save, in a folder of the harness's own (saves/harness, emptied here):
 // the player's own save is left alone. The save file is switched once saving has started, before any
 // of the game's code runs.
 void conker::harness::entrypoint(uint8_t* game_rdram, recomp_context* ctx) {
     if (!::active()) {
-        recomp_entrypoint(game_rdram, ctx);
+        conker::entrypoint(game_rdram, ctx);
         return;
     }
     const std::filesystem::path folder = ultramodern::get_save_file_path().parent_path() / "harness";
@@ -1562,7 +1560,7 @@ void conker::harness::entrypoint(uint8_t* game_rdram, recomp_context* ctx) {
         std::fprintf(stderr, "[harness] couldn't empty %s: the game may start from its save\n", folder.string().c_str());
     }
     ultramodern::change_save_file(u8"harness", u8"empty");
-    recomp_entrypoint(game_rdram, ctx);
+    conker::entrypoint(game_rdram, ctx);
 }
 
 bool conker::harness::active() {

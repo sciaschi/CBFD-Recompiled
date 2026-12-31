@@ -17,11 +17,12 @@
 #include <cstdint>
 
 #include "recomp.h"
+#include "conker.hpp"
 
 namespace {
-    constexpr uint32_t scene_in_play = 0x800BE9F0; // D_800BE9F0
-    constexpr uint32_t frame_buffer = 0x800BE9C0;  // D_800BE9C0: which of the two display lists is being made
-    constexpr uint32_t heap_end = 0x80038098;      // D_80038098
+    constexpr conker::GameGpr scene_in_play{ 0x800BE9F0 }; // D_800BE9F0
+    constexpr conker::GameGpr frame_buffer{ 0x800BE9C0 };  // D_800BE9C0: which of the two display lists is being made
+    constexpr conker::GameGpr heap_end{ 0x80038098 };      // D_80038098
     constexpr int32_t scene_windy = 6;
 
     // The places, from the end of the game's 4MB.
@@ -41,11 +42,11 @@ namespace {
     thread_local uint32_t next_size = 0;
 
     bool heap_in_4mb(uint8_t* rdram) {
-        return (uint32_t)MEM_W(0, (gpr)(int32_t)heap_end) <= spare_start;
+        return (uint32_t)MEM_W(0, (gpr)heap_end) <= spare_start;
     }
 
     void give(uint8_t* rdram, uint32_t place, uint32_t size) {
-        if (MEM_W(0, (gpr)(int32_t)scene_in_play) == scene_windy && heap_in_4mb(rdram)) {
+        if (MEM_W(0, (gpr)scene_in_play) == scene_windy && heap_in_4mb(rdram)) {
             next_place = place;
             next_size = size;
         }
@@ -68,7 +69,7 @@ extern "C" void conker_windy_spare_records(uint8_t* rdram, recomp_context* ctx) 
 }
 
 extern "C" void conker_windy_spare_vertices(uint8_t* rdram, recomp_context* ctx) {
-    give(rdram, vertices_place + (MEM_BU(0, (gpr)(int32_t)frame_buffer) & 1) * place_size, place_size);
+    give(rdram, vertices_place + (MEM_BU(0, (gpr)frame_buffer) & 1) * place_size, place_size);
 }
 
 extern "C" void conker_windy_spare_packed(uint8_t* rdram, recomp_context* ctx) {

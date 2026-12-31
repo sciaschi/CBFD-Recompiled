@@ -70,7 +70,7 @@ namespace {
     // The cameras (D_800BE628, 0x180 bytes each, the same as widescreen.cpp's): their field of view
     // in use (+ 0x74) and unzoomed (+ 0x6C), degrees, and the edges of their view on the N64's
     // 292 by 216 screen (+ 0x24 top, + 0x28 bottom, + 0x2C left, + 0x30 right), floats.
-    constexpr gpr cameras_pointer = (gpr)(int32_t)0x800BE628;
+    const conker::GameGpr cameras_pointer{0x800BE628};
     constexpr uint32_t camera_size = 0x180;
     constexpr int32_t camera_fov = 0x74, camera_unzoomed_fov = 0x6C;
     constexpr int32_t camera_top = 0x24, camera_bottom = 0x28, camera_left = 0x2C, camera_right = 0x30;

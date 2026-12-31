@@ -26,9 +26,34 @@ namespace conker {
     void register_tlb_mapped_code();
     void map_tlb_code_pages(uint8_t* rdram);
     std::vector<uint8_t> decompress_rom(std::span<const uint8_t> rom);
+    // The version of the game whose code plays: the US one, or the European (PAL) one, whose code is
+    // built in too when the build had its ROM (CONKER_EU, RecompiledFuncsEU/).
+    bool is_eu_rom(std::span<const uint8_t> rom);
+    bool eu_version();
+    // GameEntry::before_init_callback: picks the version of the ROM in play and registers its code.
+    void before_init(std::span<const uint8_t> rom);
+    // GameEntry::entrypoint: the version's recomp_entrypoint.
+    void entrypoint(uint8_t* rdram, recomp_context* ctx);
+    // A game data address the host's code knows by its US address (host/src's 0x80XXXXXX), in the
+    // version in play: the same in the US version, the EU version's from eu_addresses.inc
+    // (recomp/make_eu_addresses.py; 0 if it isn't known there).
+    uint32_t game_address(uint32_t us_address);
+    // The same, for declaring an address once (a constexpr can't be: the version is known only once a
+    // game starts): converted each time it's used. GameGpr as the code's registers hold it (sign-extended).
+    struct GameAddress {
+        uint32_t us_address;
+        operator uint32_t() const { return game_address(us_address); }
+    };
+    struct GameGpr {
+        uint32_t us_address;
+        operator gpr() const { return (gpr)(int32_t)game_address(us_address); }
+    };
 
     // mod_api.cpp: functions the game exports to mods.
     void register_mod_exports();
+
+    // eu_mods.cpp (with CONKER_EU): mods, built against the US version, on the European one.
+    void register_eu_mods();
 
     // cutscene_aspect.cpp: the Cutscene Aspect Ratio setting, full cutscenes in 4:3.
     namespace cutscene_aspect {
@@ -54,6 +79,7 @@ namespace conker {
     // launcher to switch between.
     namespace roms {
         inline constexpr uint64_t us_rom_hash = 0x23FBBA2DBCF2FD8EULL; // XXH3-64 of the US ROM (big-endian .z64)
+        inline constexpr uint64_t eu_rom_hash = 0xDEBF2922511817ACULL; // and of the European ROM (played with CONKER_EU)
         // The US ROM, or a ROM hack that only changes the game's assets.
         bool accept(std::span<const uint8_t> rom);
         // Keeps versions next to the runtime's stored ROM (the one in play).

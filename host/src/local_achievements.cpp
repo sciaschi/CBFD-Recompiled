@@ -64,7 +64,7 @@ namespace {
 
 namespace {
     // The pointer to the save's bitfield of scenes reached (D_800D2E4C), and how many scenes there are.
-    constexpr uint32_t scenes_reached_pointer = 0x800D2E4C;
+    const conker::GameAddress scenes_reached_pointer{0x800D2E4C};
     constexpr uint32_t scene_count = 0xCC;
     // More new bits than this in one frame: a save's data read in, not scenes reached as you play.
     constexpr int quiet_threshold = 3;
@@ -218,7 +218,7 @@ namespace {
 
     // The scene in play (D_800BE9F0), and the ones before play: the logos, the chainsaw opening and the bar,
     // where the menu is (mods/skip_intro has them too).
-    constexpr uint32_t scene_in_play_address = 0x800BE9F0;
+    const conker::GameAddress scene_in_play_address{0x800BE9F0};
     constexpr int32_t scene_logos = 0x25;
     constexpr int32_t scene_opening = 0x21;
     constexpr int32_t scene_bar_menu = 0x1D;
@@ -511,7 +511,7 @@ extern "C" void conker_stat_change(uint8_t* rdram, recomp_context* ctx) {
     const int32_t player = (int16_t)ctx->r4;
     const int32_t what = (int16_t)ctx->r5;
     const int32_t amount = (int32_t)ctx->r6;
-    if (player != 0 || what < 9 || what > 11 || rdram[(0x800BE616 - 0x80000000) ^ 3] != 0) {
+    if (player != 0 || what < 9 || what > 11 || rdram[(conker::game_address(0x800BE616) - 0x80000000) ^ 3] != 0) {
         return;
     }
     static int64_t added = 0, taken = 0;
@@ -522,8 +522,8 @@ extern "C" void conker_stat_change(uint8_t* rdram, recomp_context* ctx) {
         taken += amount;
     }
     int32_t scene = 0, cash = 0;
-    std::memcpy(&scene, rdram + (0x800BE9F0 - 0x80000000), sizeof(scene));
-    std::memcpy(&cash, rdram + (0x800D2148 - 0x80000000), sizeof(cash));
+    std::memcpy(&scene, rdram + (conker::game_address(0x800BE9F0) - 0x80000000), sizeof(scene));
+    std::memcpy(&cash, rdram + (conker::game_address(0x800D2148) - 0x80000000), sizeof(cash));
     // The end of the game gives Conker a million: What a Day, if it's in play (not a menu, where a save's cash
     // is put back).
     const bool in_play = scene != scene_logos && scene != scene_opening && scene != scene_bar_menu;
