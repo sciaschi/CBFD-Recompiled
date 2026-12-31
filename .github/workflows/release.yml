@@ -4,7 +4,9 @@
 #
 # Building needs the ROM (the game's code is recompiled from it), so the workflow reads it
 # from a private repository, the way BanjoRecomp's does. Setup, once:
-#   1. Make a private repository holding only baserom.us.z64 (the US ROM) at its root.
+#   1. Make a private repository holding only baserom.us.z64 (the US ROM) at its root, and
+#      baserom.eu.z64 (the European one). Without the second, the packages only play the
+#      US version.
 #   2. Make a fine-grained personal access token with read-only "Contents" access to that
 #      repository alone.
 #   3. In this repository's Settings > Secrets and variables > Actions, add the secrets
@@ -94,7 +96,13 @@ jobs:
 
       - name: Build
         shell: cmd
-        run: build.cmd rom-src\baserom.us.z64
+        run: |
+          set EU=rom-src\baserom.eu.z64
+          if not exist %EU% (
+            echo ::warning::no baserom.eu.z64 in the ROM repository: building without the European version
+            set EU=
+          )
+          build.cmd rom-src\baserom.us.z64 %EU%
 
       - name: Package
         shell: pwsh
@@ -136,7 +144,10 @@ jobs:
           sudo apt-get install -y git python3 cmake ninja-build clang lld pkg-config libsdl2-dev libdbus-1-dev libfreetype-dev
 
       - name: Build
-        run: ./build.sh rom-src/baserom.us.z64 < /dev/null
+        run: |
+          eu=rom-src/baserom.eu.z64
+          [ -f "$eu" ] || { echo "::warning::no baserom.eu.z64 in the ROM repository: building without the European version"; eu=; }
+          ./build.sh rom-src/baserom.us.z64 $eu < /dev/null
 
       # The included mods, for every platform: a .nrm is the same file on all of them, and
       # built here as mods/build_mod.sh doesn't run on Windows.
@@ -191,7 +202,10 @@ jobs:
           xcrun -sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
 
       - name: Build
-        run: ./build.sh rom-src/baserom.us.z64 < /dev/null
+        run: |
+          eu=rom-src/baserom.eu.z64
+          [ -f "$eu" ] || { echo "::warning::no baserom.eu.z64 in the ROM repository: building without the European version"; eu=; }
+          ./build.sh rom-src/baserom.us.z64 $eu < /dev/null
 
       - name: Package
         run: |

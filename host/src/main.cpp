@@ -491,6 +491,13 @@ void conker::return_to_launcher() {
     ultramodern::quit();
 }
 
+// The versions this build plays.
+#if defined(CONKER_EU)
+#define CONKER_VERSIONS "US or European"
+#else
+#define CONKER_VERSIONS "US"
+#endif
+
 const char* conker::rom_error_text(recomp::RomValidationError error) {
     switch (error) {
         case recomp::RomValidationError::FailedToOpen:
@@ -498,9 +505,9 @@ const char* conker::rom_error_text(recomp::RomValidationError error) {
         case recomp::RomValidationError::NotARom:
             return "The file isn't an N64 ROM.";
         case recomp::RomValidationError::IncorrectRom:
-            return "This isn't the US version of Conker's Bad Fur Day, the only one supported.";
+            return "This isn't the " CONKER_VERSIONS " version of Conker's Bad Fur Day.";
         case recomp::RomValidationError::IncorrectVersion:
-            return "This is Conker's Bad Fur Day, but not the US version, or a ROM hack that changes the "
+            return "This is Conker's Bad Fur Day, but not the " CONKER_VERSIONS " version, or a ROM hack that changes the "
                 "game's code (hacks that only change its assets, such as its audio or textures, work).";
         default:
             return "The ROM couldn't be loaded.";

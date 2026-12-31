@@ -1,9 +1,10 @@
 @echo off
 rem Builds Conker's Bad Fur Day: Recompiled on Windows from a clone and your ROM:
-rem   build.cmd [path\to\rom.z64]
-rem The ROM is copied to conker\baserom.us.z64 (needed once). Needs Git, Python 3 and
-rem Visual Studio with C++; nothing else. Safe to run again after `git pull`: only what
-rem changed is rebuilt.
+rem   build.cmd [path\to\us-rom.z64 [path\to\eu-rom.z64]]
+rem The US ROM is copied to conker\baserom.us.z64 (needed once). With the European ROM too
+rem (conker\baserom.eu.z64), the game built plays both. Needs Git, Python 3 and Visual
+rem Studio with C++; nothing else. Safe to run again after `git pull`: only what changed
+rem is rebuilt.
 setlocal EnableExtensions
 cd /d "%~dp0"
 set "ROOT=%CD%"
@@ -48,6 +49,15 @@ if not "%~1"=="" (
     echo.
     echo ==^> Copying your ROM to conker\baserom.us.z64
     copy /y "%~1" conker\baserom.us.z64 >nul || exit /b 1
+)
+if not "%~2"=="" (
+    if not exist "%~2" (
+        echo Error: no file at %~2
+        exit /b 1
+    )
+    echo.
+    echo ==^> Copying your European ROM to conker\baserom.eu.z64
+    copy /y "%~2" conker\baserom.eu.z64 >nul || exit /b 1
 )
 if not exist conker\baserom.us.z64 (
     echo Error: no ROM yet. Run this with the path to your ROM, for example:

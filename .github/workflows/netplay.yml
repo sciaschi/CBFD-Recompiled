@@ -91,7 +91,8 @@ jobs:
           key: ccache-netplay-linux-${{ github.run_id }}
           restore-keys: ccache-netplay-linux-
 
-      # The game as players build it, with the harness: the check runs it with --headless.
+      # The game as players build it, with the harness: the check runs it with --headless. The US
+      # version only, the one the check plays: build.yml builds the European one.
       - name: Build
         env:
           CONKER_CMAKE_ARGS: -DCONKER_NETPLAY=ON ${{ env.CCACHE_CMAKE_ARGS }}
